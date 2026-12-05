@@ -55,3 +55,18 @@ Decisions made during the autonomous implementation, with reasons.
 - **UI test mode:** launch arguments `-VerbaUITestTranscript <text>` and
   `-VerbaUITestAudio <file>` replace transcription and microphone, so UI tests
   never use the microphone.
+
+## Live preview and Apple Speech
+
+- **The live preview always uses Apple's SpeechTranscriber**, independent of
+  the model chosen for the final transcription. Whisper is not streaming and
+  would compete for the GPU/ANE with the final pass.
+- **Apple Speech cannot detect the language.** With "Automatic" it uses the
+  first German or English system language, else English. Whisper detects the
+  language itself.
+- **Apple speech assets** (system-managed, shared by all apps) are installed
+  by macOS on first use if missing. These are not Verba models and do not show
+  up in the model list.
+- **No speech recognition permission prompt** was needed for SpeechAnalyzer
+  in tests; `NSSpeechRecognitionUsageDescription` is still in Info.plist in
+  case macOS asks.

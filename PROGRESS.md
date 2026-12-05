@@ -8,7 +8,7 @@ that a restarted session can continue where the previous one stopped.
 | M0 project base | `m0-project-base` | done |
 | M1 bar, hotkey, recording, text-field detection | `m1-bar-recording` | done |
 | M2 transcription and output | `m2-transcription-output` | done |
-| M3 live preview | `m3-live-preview` | not started |
+| M3 live preview | `m3-live-preview` | done |
 | M4 cleanup | `m4-cleanup` | not started |
 | M5 model selection | `m5-model-selection` | not started |
 | M6 settings window and history | `m6-settings-history` | not started |
@@ -59,3 +59,15 @@ that a restarted session can continue where the previous one stopped.
   and UI tests (`VerbaUITests`). **Not run**: the screen was locked and UI
   Automation Mode needs a one-time authentication on this Mac. They compile
   (`build-for-testing`).
+
+## M3 live preview
+
+- `AppleSpeechLivePreview`: the recorded 16 kHz buffers are streamed into a
+  `SpeechAnalyzer` with a `SpeechTranscriber` (volatile results); the bar
+  shows the latest words while recording and keeps the preview (shimmering)
+  while the final transcription runs.
+- `AppleSpeechTranscriber`: "Apple Speech" as a final transcription model
+  (built in, works without any download). It is the default when no Whisper
+  model is installed.
+- Tests: Apple Speech on German/English fixtures, live preview fed from a
+  fixture file, session shows preview then replaces it with the result.
