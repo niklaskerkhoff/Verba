@@ -98,3 +98,13 @@ Decisions made during the autonomous implementation, with reasons.
   reading GitHub credentials from the keychain while downloading the
   llama.cpp binary. Use `swift test --disable-keychain` /
   `xcodebuild -packageAuthorizationProvider netrc` in that situation.
+
+## Model selection
+
+- **A finished download becomes the selected model.** The user downloaded it
+  to use it; selecting it separately would be an extra click.
+- **Deleting the selected model falls back to the built-in default** (Apple
+  Speech / Apple Intelligence) through `ModelSelection`; the stored preference
+  is kept, so a later re-download picks it up again.
+- **Model chips open the same list views as Settings** (`ModelLists.swift`),
+  so downloads can be started and watched from the bar as well.

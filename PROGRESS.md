@@ -10,7 +10,7 @@ that a restarted session can continue where the previous one stopped.
 | M2 transcription and output | `m2-transcription-output` | done |
 | M3 live preview | `m3-live-preview` | done |
 | M4 cleanup | `m4-cleanup` | done |
-| M5 model selection | `m5-model-selection` | not started |
+| M5 model selection | `m5-model-selection` | done |
 | M6 settings window and history | `m6-settings-history` | not started |
 
 ## M0 project base
@@ -89,3 +89,17 @@ that a restarted session can continue where the previous one stopped.
   SHA-256 verified after download).
 - Tests: safety net and prompt unit tests; 9 example sentences run against
   Apple Intelligence and Qwen3 4B (both pass, ~0.5 s per sentence on this Mac).
+
+## M5 model selection
+
+- Settings → Models lists the curated models (transcription: Whisper Large v3
+  Turbo (recommended), Whisper Small, Apple Speech; cleanup: Apple
+  Intelligence, Qwen3 4B, Off) with download, progress/cancel, checkmark and
+  delete. Nothing downloads without a click.
+- The same lists appear in popovers behind two glass chips below the bar.
+- Only installed models are selectable; a model finished downloading becomes
+  the selected one. Without downloads: Apple Speech + Apple Intelligence (or
+  Off if Apple Intelligence is unavailable).
+- `BarSnapshotTests` render the bar in its phases to PNG when
+  `VERBA_RENDER_SNAPSHOTS` is set (offscreen; the glass background is not
+  rendered there). Used to check the layout without a screen.
