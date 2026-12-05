@@ -11,6 +11,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.mainMenu = MainMenu.make()
         guard !AppEnvironment.isRunningUnitTests else { return }
 
+        services.startHistoryMaintenance()
         barController.onOpenSettings = { [weak self] in self?.showSettings() }
         KeyboardShortcuts.onKeyDown(for: .toggleDictation) { [weak self] in
             self?.barController.hotkeyPressed()

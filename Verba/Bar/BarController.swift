@@ -51,7 +51,10 @@ final class BarController {
         )
         let model = BarModel(session: session, services: services)
         model.openSettings = { [weak self] in self?.onOpenSettings() }
-        session.onFinish = { [weak self] _ in self?.close() }
+        session.onFinish = { [weak self] _ in
+            self?.close()
+            self?.services.purgeHistory()
+        }
         self.model = model
 
         show(model)

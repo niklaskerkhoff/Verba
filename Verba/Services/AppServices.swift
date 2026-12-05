@@ -36,6 +36,22 @@ final class AppServices {
         ModelSelection.cleanup(preferred: preferences.cleanupModel, isInstalled: models.isInstalled)
     }
 
+    /// Deletes history entries older than the retention setting.
+    func purgeHistory() {
+        history.purge(olderThan: preferences.retention.interval)
+    }
+
+    /// Purges now and then every minute (the shortest retention is 10 minutes).
+    func startHistoryMaintenance() {
+        purgeHistory()
+        historyTimer?.invalidate()
+        historyTimer = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.purgeHistory() }
+        }
+    }
+
+    private var historyTimer: Timer?
+
     func makeAudioSource() -> AudioSource {
         if let url = AppEnvironment.uiTestAudioURL {
             return FileAudioSource(url: url, realtime: true)
