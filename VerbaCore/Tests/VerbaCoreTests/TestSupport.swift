@@ -26,3 +26,64 @@ final class TemporaryDirectory {
         try? FileManager.default.removeItem(at: url)
     }
 }
+
+/// Polls `condition` on the main actor until it is true or the timeout expires.
+@MainActor
+func waitUntil(timeout: Duration = .seconds(3), _ condition: @MainActor () -> Bool) async -> Bool {
+    let deadline = ContinuousClock.now + timeout
+    while !condition() {
+        if ContinuousClock.now > deadline { return false }
+        try? await Task.sleep(for: .milliseconds(5))
+    }
+    return true
+}
+
+/// A processor returning a fixed result, optionally waiting until released.
+final class FakeProcessor: DictationProcessing, @unchecked Sendable {
+    let result: Result<ProcessedText, Error>
+    private let gate: AsyncStream<Void>?
+    private let release: AsyncStream<Void>.Continuation?
+    private let lock = NSLock()
+    private var _calls = 0
+    var calls: Int { lock.withLock { _calls } }
+
+    init(text: String, raw: String? = nil, gated: Bool = false) {
+        result = .success(ProcessedText(rawTranscript: raw ?? text, text: text, transcriptionModel: "fake", cleanupModel: "fake-cleaner"))
+        if gated {
+            let (stream, continuation) = AsyncStream<Void>.makeStream()
+            gate = stream
+            release = continuation
+        } else {
+            gate = nil
+            release = nil
+        }
+    }
+
+    init(error: Error) {
+        result = .failure(error)
+        gate = nil
+        release = nil
+    }
+
+    func open() { release?.yield(); release?.finish() }
+
+    func process(audioURL: URL, target: DictationTarget) async throws -> ProcessedText {
+        lock.withLock { _calls += 1 }
+        if let gate {
+            for await _ in gate { break }
+        }
+        return try result.get()
+    }
+}
+
+final class FakeInserter: TextInserting, @unchecked Sendable {
+    private let lock = NSLock()
+    private var _inserted: [String] = []
+    var error: Error?
+    var inserted: [String] { lock.withLock { _inserted } }
+
+    func insert(_ text: String, into target: DictationTarget) async throws {
+        if let error { throw error }
+        lock.withLock { _inserted.append(text) }
+    }
+}
