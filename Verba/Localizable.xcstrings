@@ -1,12 +1,52 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "%@ is not available. Download a model in Settings → Models.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ist nicht verfügbar. Lade unter Einstellungen → Modelle ein Modell herunter."
+          }
+        }
+      }
+    },
     "About Verba": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Über Verba"
+          }
+        }
+      }
+    },
+    "Built in, no download": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Integriert, kein Download nötig"
+          }
+        }
+      }
+    },
+    "Cancel": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abbrechen"
+          }
+        }
+      }
+    },
+    "Cancel download": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Download abbrechen"
           }
         }
       }
@@ -31,6 +71,26 @@
         }
       }
     },
+    "Could not insert the text: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Text konnte nicht eingefügt werden: %@"
+          }
+        }
+      }
+    },
+    "Could not save the note: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Notiz konnte nicht gespeichert werden: %@"
+          }
+        }
+      }
+    },
     "Cut": {
       "localizations": {
         "de": {
@@ -41,12 +101,72 @@
         }
       }
     },
+    "Delete model": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modell löschen"
+          }
+        }
+      }
+    },
+    "Download": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Laden"
+          }
+        }
+      }
+    },
+    "Download failed: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Download fehlgeschlagen: %@"
+          }
+        }
+      }
+    },
+    "Downloaded": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geladen"
+          }
+        }
+      }
+    },
+    "Downloading… %lld %%": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wird geladen … %lld %%"
+          }
+        }
+      }
+    },
     "Edit": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Bearbeiten"
+          }
+        }
+      }
+    },
+    "Finish": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fertig"
           }
         }
       }
@@ -91,6 +211,26 @@
         }
       }
     },
+    "Insert": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einfügen"
+          }
+        }
+      }
+    },
+    "Insert anyway": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trotzdem einfügen"
+          }
+        }
+      }
+    },
     "Listening…": {
       "localizations": {
         "de": {
@@ -121,6 +261,16 @@
         }
       }
     },
+    "No text field active. Press Enter to save as note.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein Textfeld aktiv. Drücke Enter, um eine Notiz zu speichern."
+          }
+        }
+      }
+    },
     "Open System Settings": {
       "localizations": {
         "de": {
@@ -141,12 +291,32 @@
         }
       }
     },
+    "Preparing model…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modell wird vorbereitet …"
+          }
+        }
+      }
+    },
     "Quit Verba": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Verba beenden"
+          }
+        }
+      }
+    },
+    "Recommended": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Empfohlen"
           }
         }
       }
@@ -161,12 +331,42 @@
         }
       }
     },
+    "Recording failed: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aufnahme fehlgeschlagen: %@"
+          }
+        }
+      }
+    },
     "Redo": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Wiederholen"
+          }
+        }
+      }
+    },
+    "Save": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sichern"
+          }
+        }
+      }
+    },
+    "Save as Note": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Als Notiz sichern"
           }
         }
       }
@@ -201,6 +401,36 @@
         }
       }
     },
+    "Transcribing…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wird transkribiert …"
+          }
+        }
+      }
+    },
+    "Transcription": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Transkription"
+          }
+        }
+      }
+    },
+    "Transcription failed: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Transkription fehlgeschlagen: %@"
+          }
+        }
+      }
+    },
     "Undo": {
       "localizations": {
         "de": {
@@ -221,12 +451,12 @@
         }
       }
     },
-    "Verba needs Accessibility access to insert text.": {
+    "Verba needs Accessibility access to insert text. Press Enter to save as note.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Verba benötigt Zugriff auf die Bedienungshilfen, um Text einzufügen."
+            "value": "Verba benötigt Zugriff auf die Bedienungshilfen, um Text einzufügen. Drücke Enter, um eine Notiz zu speichern."
           }
         }
       }

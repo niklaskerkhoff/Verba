@@ -33,7 +33,7 @@ with open(TRANSLATIONS) as f:
 
 strings = {}
 missing = []
-for key in sorted(keys):
+for key in sorted(k for k in keys if k):
     entry = {}
     if keys[key]:
         entry["comment"] = keys[key]
