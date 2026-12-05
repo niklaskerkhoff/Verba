@@ -70,3 +70,31 @@ Decisions made during the autonomous implementation, with reasons.
 - **No speech recognition permission prompt** was needed for SpeechAnalyzer
   in tests; `NSSpeechRecognitionUsageDescription` is still in Info.plist in
   case macOS asks.
+
+## Cleanup
+
+- **Local cleanup model: Qwen3-4B-Instruct-2507 (Q4_K_M, 2.5 GB).** Quick
+  evaluation against Gemma 3 4B IT (Q4_K_M, 2.5 GB) on the example sentences:
+  both removed fillers, handled self-corrections and did not execute dictated
+  instructions, but Gemma dropped words ("I think we should…" → "We should…")
+  and did not format the email; Qwen kept the wording and put greeting and
+  sign-off on their own lines. Qwen3 2507 Instruct is a non-thinking model (no
+  `<think>` output), has a 256k context and strong German. Newer candidates
+  (Qwen3.5 4B, Gemma 4 E4B at 5 GB) were skipped: Qwen3.5 thinks by default and
+  Gemma 4 E4B is twice the size.
+- **Prompt in English, output in the dictated language.** Small models follow
+  English instructions most reliably; rule 8 pins the output language.
+- **Safety-net thresholds:** at most max(4, 25 %) added and max(4, 40 %)
+  removed words (after ignoring fillers). Self-corrections and repetitions
+  remove words, so removal is allowed more than addition; answering a dictated
+  question or writing a poem adds many words and is rejected.
+- **Cleanup failures never block a dictation:** errors, refusals and
+  unavailability (Apple Intelligence off) fall back to the raw transcript.
+- **Apple Intelligence** uses `permissiveContentTransformations` guardrails,
+  since the task is transforming user-provided text.
+- **llama.cpp resources are freed before quitting** (`terminateLater`);
+  otherwise ggml's Metal backend aborts during process exit.
+- **SwiftPM and a locked keychain:** with the screen locked, SwiftPM hangs
+  reading GitHub credentials from the keychain while downloading the
+  llama.cpp binary. Use `swift test --disable-keychain` /
+  `xcodebuild -packageAuthorizationProvider netrc` in that situation.

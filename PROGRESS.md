@@ -9,7 +9,7 @@ that a restarted session can continue where the previous one stopped.
 | M1 bar, hotkey, recording, text-field detection | `m1-bar-recording` | done |
 | M2 transcription and output | `m2-transcription-output` | done |
 | M3 live preview | `m3-live-preview` | done |
-| M4 cleanup | `m4-cleanup` | not started |
+| M4 cleanup | `m4-cleanup` | done |
 | M5 model selection | `m5-model-selection` | not started |
 | M6 settings window and history | `m6-settings-history` | not started |
 
@@ -71,3 +71,21 @@ that a restarted session can continue where the previous one stopped.
   model is installed.
 - Tests: Apple Speech on German/English fixtures, live preview fed from a
   fixture file, session shows preview then replaces it with the result.
+
+## M4 cleanup
+
+- `CleanupPrompt`: rules (fillers, grammar, repetitions, self-corrections, no
+  rephrasing, dictated instructions are never executed), formatting by target
+  app (Mail → email layout, Slack/Messages/Terminal → compact), language hint,
+  few-shot examples. `postprocess` strips quotes/tags/fences/trailing spaces.
+- `SafetyNet`: word-level LCS diff ignoring case, punctuation, formatting and
+  fillers; too many added or removed words → raw transcript.
+- `GuardedCleaner`: post-processing + safety net + fallback to the raw
+  transcript on any error (dictation never fails because of cleanup).
+- `FoundationModelsCleaner` (Apple Intelligence, permissive content
+  transformation guardrails, greedy) and `LlamaCleaner` (llama.cpp via
+  llama.swift 3.1.1, Metal, greedy, chat template of the model).
+- Local model: **Qwen3 4B Instruct 2507, Q4_K_M** (2.5 GB, unsloth GGUF,
+  SHA-256 verified after download).
+- Tests: safety net and prompt unit tests; 9 example sentences run against
+  Apple Intelligence and Qwen3 4B (both pass, ~0.5 s per sentence on this Mac).
