@@ -55,7 +55,7 @@ final class BarController {
         self.model = model
 
         show(model)
-        services.prepareTranscriber()
+        services.prepareModels()
         Task { await startRecording(model) }
     }
 

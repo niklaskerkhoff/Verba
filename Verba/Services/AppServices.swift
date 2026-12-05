@@ -1,5 +1,6 @@
 import AppKit
 import Foundation
+import os
 import VerbaCore
 import VerbaEngines
 
@@ -24,6 +25,10 @@ final class AppServices {
         ModelSelection.transcription(preferred: preferences.transcriptionModel, isInstalled: models.isInstalled)
     }
 
+    var cleanupModel: CleanupModelID {
+        ModelSelection.cleanup(preferred: preferences.cleanupModel, isInstalled: models.isInstalled)
+    }
+
     func makeAudioSource() -> AudioSource {
         if let url = AppEnvironment.uiTestAudioURL {
             return FileAudioSource(url: url, realtime: true)
@@ -38,12 +43,38 @@ final class AppServices {
             return FixedTextProcessor(text: text)
         }
         let model = transcriptionModel
+        let cleanup = cleanupModel
+        let cleaner = cleaner(for: cleanup).map { GuardedCleaner(base: $0, onOutcome: Self.log) }
         return DictationPipeline(
             transcriber: transcriber(for: model),
-            cleaner: nil,
+            cleaner: cleaner,
             language: preferences.language,
-            transcriptionModelName: model.displayName
+            transcriptionModelName: model.displayName,
+            cleanupModelName: cleaner == nil ? nil : cleanup.displayName
         )
+    }
+
+    /// The cleaner for a cleanup model, `nil` for "Off" or if unavailable
+    /// (then the raw transcript is used).
+    func cleaner(for model: CleanupModelID) -> (any Cleaner)? {
+        switch model {
+        case .off:
+            return nil
+        case .appleIntelligence:
+            return FoundationModelsCleaner.availability.isAvailable ? FoundationModelsCleaner() : nil
+        case .qwen3_4B:
+            return models.llamaCleaner(for: model)
+        }
+    }
+
+    nonisolated private static let logger = Logger(subsystem: "de.niklaskerkhoff.Verba", category: "Cleanup")
+
+    nonisolated private static let log: @Sendable (GuardedCleaner.Outcome) -> Void = { outcome in
+        switch outcome {
+        case .cleaned: break
+        case .rejectedBySafetyNet: logger.info("Cleanup rejected by the safety net; using the raw transcript.")
+        case .failed(let message): logger.error("Cleanup failed: \(message, privacy: .public)")
+        }
     }
 
     func transcriber(for model: TranscriptionModelID) -> any Transcriber {
@@ -63,11 +94,15 @@ final class AppServices {
         return AppleSpeechLivePreview(language: preferences.language)
     }
 
-    /// Starts loading the selected model while the user is still speaking.
-    func prepareTranscriber() {
-        guard AppEnvironment.uiTestTranscript == nil,
-              let whisper = models.whisperTranscriber(for: transcriptionModel) else { return }
-        Task.detached(priority: .utility) { await whisper.prepare() }
+    /// Starts loading the selected models while the user is still speaking.
+    func prepareModels() {
+        guard !AppEnvironment.isUITesting else { return }
+        if let whisper = models.whisperTranscriber(for: transcriptionModel) {
+            Task.detached(priority: .utility) { await whisper.prepare() }
+        }
+        if let llama = models.llamaCleaner(for: cleanupModel) {
+            Task.detached(priority: .utility) { await llama.prepare() }
+        }
     }
 }
 

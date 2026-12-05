@@ -26,12 +26,19 @@ enum ModelInstallState: Equatable {
 @Observable
 final class ModelManager {
     private(set) var transcriptionStates: [TranscriptionModelID: ModelInstallState] = [:]
+    private(set) var cleanupStates: [CleanupModelID: ModelInstallState] = [:]
     let whisperStore: WhisperModelStore
+    let ggufStore: GGUFModelStore
     private var tasks: [String: Task<Void, Never>] = [:]
     private var transcribers: [TranscriptionModelID: WhisperTranscriber] = [:]
+    private var llamaCleaners: [CleanupModelID: LlamaCleaner] = [:]
+    /// Called when a download finished successfully (to select the model).
+    var onTranscriptionModelInstalled: (TranscriptionModelID) -> Void = { _ in }
+    var onCleanupModelInstalled: (CleanupModelID) -> Void = { _ in }
 
     init(paths: VerbaPaths) {
         whisperStore = WhisperModelStore(paths: paths)
+        ggufStore = GGUFModelStore(paths: paths)
         refresh()
     }
 
@@ -40,7 +47,81 @@ final class ModelManager {
             if transcriptionStates[model]?.isBusy == true { continue }
             transcriptionStates[model] = isInstalled(model) ? .installed : .notInstalled
         }
+        for model in CleanupModelID.allCases where !model.isBuiltIn {
+            if cleanupStates[model]?.isBusy == true { continue }
+            cleanupStates[model] = isInstalled(model) ? .installed : .notInstalled
+        }
     }
+
+    /// Frees loaded models (llama.cpp must release its Metal resources
+    /// before the process exits).
+    func unloadAll() async {
+        for cleaner in llamaCleaners.values {
+            await cleaner.unload()
+        }
+        for transcriber in transcribers.values {
+            await transcriber.unload()
+        }
+    }
+
+    // MARK: - Cleanup models
+
+    func state(of model: CleanupModelID) -> ModelInstallState {
+        model.isBuiltIn ? .installed : (cleanupStates[model] ?? .notInstalled)
+    }
+
+    func isInstalled(_ model: CleanupModelID) -> Bool {
+        guard let source = model.ggufSource else { return true }
+        return ggufStore.isInstalled(fileName: source.file)
+    }
+
+    func download(_ model: CleanupModelID) {
+        guard let source = model.ggufSource, !state(of: model).isBusy else { return }
+        cleanupStates[model] = .downloading(0)
+        let store = ggufStore
+        let key = "cleanup." + model.rawValue
+        tasks[key] = Task { [weak self] in
+            do {
+                try await store.install(repository: source.repository, fileName: source.file, sha256: source.sha256) { fraction in
+                    Task { @MainActor in
+                        guard let self, case .downloading = self.cleanupStates[model] else { return }
+                        self.cleanupStates[model] = fraction >= 1 ? .preparing : .downloading(fraction)
+                    }
+                }
+                self?.cleanupStates[model] = .installed
+                self?.onCleanupModelInstalled(model)
+            } catch {
+                let cancelled = error is CancellationError || Task.isCancelled
+                self?.cleanupStates[model] = cancelled ? .notInstalled : .failed(error.localizedDescription)
+            }
+            self?.tasks[key] = nil
+        }
+    }
+
+    func cancelDownload(_ model: CleanupModelID) {
+        tasks["cleanup." + model.rawValue]?.cancel()
+    }
+
+    func delete(_ model: CleanupModelID) {
+        guard let source = model.ggufSource else { return }
+        cancelDownload(model)
+        if let cleaner = llamaCleaners.removeValue(forKey: model) {
+            Task { await cleaner.unload() }
+        }
+        try? ggufStore.remove(fileName: source.file)
+        cleanupStates[model] = .notInstalled
+    }
+
+    /// A shared llama.cpp cleaner for an installed GGUF model.
+    func llamaCleaner(for model: CleanupModelID) -> LlamaCleaner? {
+        guard let source = model.ggufSource, isInstalled(model) else { return nil }
+        if let existing = llamaCleaners[model] { return existing }
+        let cleaner = LlamaCleaner(modelURL: ggufStore.fileURL(fileName: source.file))
+        llamaCleaners[model] = cleaner
+        return cleaner
+    }
+
+    // MARK: - Transcription models
 
     func state(of model: TranscriptionModelID) -> ModelInstallState {
         model.isBuiltIn ? .installed : (transcriptionStates[model] ?? .notInstalled)
@@ -64,6 +145,7 @@ final class ModelManager {
                     }
                 }
                 self?.transcriptionStates[model] = .installed
+                self?.onTranscriptionModelInstalled(model)
             } catch is CancellationError {
                 try? store.remove(variant: variant)
                 self?.transcriptionStates[model] = .notInstalled
