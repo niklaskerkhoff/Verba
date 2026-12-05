@@ -110,3 +110,7 @@ final class FakeLivePreview: LiveTranscribing, @unchecked Sendable {
 
     func stop() { lock.withLock { stopped = true } }
 }
+
+struct TestError: Error, LocalizedError {
+    var errorDescription: String? { "boom" }
+}

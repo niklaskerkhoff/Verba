@@ -2,10 +2,6 @@ import Foundation
 import Testing
 @testable import VerbaCore
 
-struct TestError: Error, LocalizedError {
-    var errorDescription: String? { "boom" }
-}
-
 @MainActor
 final class DictationSessionTests {
     let temp = TemporaryDirectory()
