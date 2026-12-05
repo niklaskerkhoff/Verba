@@ -7,7 +7,7 @@ that a restarted session can continue where the previous one stopped.
 |-----------|--------|--------|
 | M0 project base | `m0-project-base` | done |
 | M1 bar, hotkey, recording, text-field detection | `m1-bar-recording` | done |
-| M2 transcription and output | `m2-transcription-output` | not started |
+| M2 transcription and output | `m2-transcription-output` | done |
 | M3 live preview | `m3-live-preview` | not started |
 | M4 cleanup | `m4-cleanup` | not started |
 | M5 model selection | `m5-model-selection` | not started |
@@ -41,3 +41,21 @@ that a restarted session can continue where the previous one stopped.
 - Tests (`swift test` in `VerbaCore`): classifier with mock AX data, history
   store and retention purge, audio conversion from a fixture file, session
   cancel. App tests: key mapping of the panel.
+
+## M2 transcription and output
+
+- `VerbaEngines` target with WhisperKit (argmax-oss-swift 1.1.1, product
+  `WhisperKit`). Models download into `Application Support/Verba(-Debug)/Models/WhisperKit`.
+- Enter flow: Enter stops recording → shimmer while transcribing → editable
+  result → Enter inserts (pasteboard + Cmd-V) or, without a text field, saves a
+  note. Cmd-Shift-Enter saves a note at any time. Esc cancels.
+- Split button (Insert / Save as Note), "No text field active" hint with a
+  mouse-only "Insert anyway" button.
+- Notes: `Verba yyyy-MM-dd HH.mm.txt`, never overwritten (suffix ` (2)`),
+  written to the Desktop (Release) or `Verba-Debug/Notes` (Debug).
+- Tests: full session flow with fakes, notes, pasteboard save/restore on
+  private pasteboards, Whisper tiny on German and English fixtures.
+- `VerbaTestHost` app (native field, WKWebView textarea, read-only text view)
+  and UI tests (`VerbaUITests`). **Not run**: the screen was locked and UI
+  Automation Mode needs a one-time authentication on this Mac. They compile
+  (`build-for-testing`).
