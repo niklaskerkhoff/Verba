@@ -12,7 +12,9 @@ struct ModelRow: View {
     var installState: ModelInstallState?
     var download: () -> Void = {}
     var cancel: () -> Void = {}
-    var delete: () -> Void = {}
+    /// `nil` hides the delete button (the popovers below the bar only
+    /// download; deleting is done in Settings).
+    var delete: (() -> Void)?
     let select: () -> Void
 
     var body: some View {
@@ -78,6 +80,7 @@ enum ModelText {
 
 struct TranscriptionModelList: View {
     let services: AppServices
+    var allowsDeletion = true
 
     var body: some View {
         let selected = services.transcriptionModel
@@ -92,7 +95,7 @@ struct TranscriptionModelList: View {
                 installState: model.isBuiltIn ? nil : state,
                 download: { services.models.download(model) },
                 cancel: { services.models.cancelDownload(model) },
-                delete: { services.models.delete(model) },
+                delete: allowsDeletion ? { services.models.delete(model) } : nil,
                 select: { services.preferences.transcriptionModel = model }
             )
             .accessibilityIdentifier("TranscriptionModel.\(model.rawValue)")
@@ -109,6 +112,7 @@ struct TranscriptionModelList: View {
 
 struct CleanupModelList: View {
     let services: AppServices
+    var allowsDeletion = true
 
     var body: some View {
         let selected = services.cleanupModel
@@ -123,7 +127,7 @@ struct CleanupModelList: View {
                 installState: model.isBuiltIn ? nil : state,
                 download: { services.models.download(model) },
                 cancel: { services.models.cancelDownload(model) },
-                delete: { services.models.delete(model) },
+                delete: allowsDeletion ? { services.models.delete(model) } : nil,
                 select: { services.preferences.cleanupModel = model }
             )
             .accessibilityIdentifier("CleanupModel.\(model.rawValue)")

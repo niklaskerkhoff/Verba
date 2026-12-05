@@ -6,7 +6,7 @@ struct ModelInstallControl: View {
     let state: ModelInstallState
     let download: () -> Void
     let cancel: () -> Void
-    let delete: () -> Void
+    let delete: (() -> Void)?
 
     var body: some View {
         HStack(spacing: 8) {
@@ -34,11 +34,13 @@ struct ModelInstallControl: View {
                 Image(systemName: "checkmark.circle.fill")
                     .foregroundStyle(.green)
                     .accessibilityLabel(Text("Downloaded"))
-                Button(action: delete) {
-                    Image(systemName: "trash")
+                if let delete {
+                    Button(action: delete) {
+                        Image(systemName: "trash")
+                    }
+                    .help(Text("Delete model"))
+                    .accessibilityLabel(Text("Delete model"))
                 }
-                .help(Text("Delete model"))
-                .accessibilityLabel(Text("Delete model"))
             }
         }
         .buttonStyle(.borderless)
