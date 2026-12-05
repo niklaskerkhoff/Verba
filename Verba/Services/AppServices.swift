@@ -19,6 +19,13 @@ final class AppServices {
         history = HistoryStore(directory: paths.historyDirectory)
         models = ModelManager(paths: paths)
         noteWriter = NoteWriter(directory: paths.notesDirectory)
+        // A model the user just downloaded is the one they want to use.
+        models.onTranscriptionModelInstalled = { [preferences] model in
+            preferences.transcriptionModel = model
+        }
+        models.onCleanupModelInstalled = { [preferences] model in
+            preferences.cleanupModel = model
+        }
     }
 
     var transcriptionModel: TranscriptionModelID {
