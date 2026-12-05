@@ -1,3 +1,4 @@
+import AVFAudio
 import Foundation
 @testable import VerbaCore
 
@@ -86,4 +87,26 @@ final class FakeInserter: TextInserting, @unchecked Sendable {
         if let error { throw error }
         lock.withLock { _inserted.append(text) }
     }
+}
+
+/// Emits the number of received buffers as preview text.
+final class FakeLivePreview: LiveTranscribing, @unchecked Sendable {
+    private let lock = NSLock()
+    private var onUpdate: (@Sendable (String) -> Void)?
+    private(set) var buffers = 0
+    private(set) var stopped = false
+
+    func start(onUpdate: @escaping @Sendable (String) -> Void) {
+        lock.withLock { self.onUpdate = onUpdate }
+    }
+
+    func append(_ buffer: AVAudioPCMBuffer) {
+        let (count, update) = lock.withLock { () -> (Int, (@Sendable (String) -> Void)?) in
+            buffers += 1
+            return (buffers, onUpdate)
+        }
+        update?("preview \(count)")
+    }
+
+    func stop() { lock.withLock { stopped = true } }
 }

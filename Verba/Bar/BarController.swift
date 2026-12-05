@@ -46,7 +46,8 @@ final class BarController {
             history: services.history,
             processor: { services.makeProcessor() },
             inserter: inserter,
-            noteWriter: services.noteWriter
+            noteWriter: services.noteWriter,
+            liveTranscriber: services.makeLivePreview()
         )
         let model = BarModel(session: session, services: services)
         model.openSettings = { [weak self] in self?.onOpenSettings() }

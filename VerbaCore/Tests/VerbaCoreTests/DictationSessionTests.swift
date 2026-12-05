@@ -26,15 +26,36 @@ final class DictationSessionTests {
         focusedElement: FocusedElementInfo(role: "AXList"), accessibilityTrusted: true
     )
 
-    func makeSession(target: DictationTarget = textFieldTarget, processor: FakeProcessor = FakeProcessor(text: "Hallo Welt.")) -> DictationSession {
+    func makeSession(
+        target: DictationTarget = textFieldTarget,
+        processor: FakeProcessor = FakeProcessor(text: "Hallo Welt."),
+        live: FakeLivePreview? = nil
+    ) -> DictationSession {
         DictationSession(
             target: target,
             audioSource: FileAudioSource(url: Fixtures.url("de_short")),
             history: history,
             processor: { processor },
             inserter: inserter,
-            noteWriter: NoteWriter(directory: notesDirectory)
+            noteWriter: NoteWriter(directory: notesDirectory),
+            liveTranscriber: live
         )
+    }
+
+    @Test func livePreviewIsShownWhileRecordingAndReplacedByResult() async {
+        let live = FakeLivePreview()
+        let processor = FakeProcessor(text: "Endgültiger Text.", gated: true)
+        let session = makeSession(processor: processor, live: live)
+        session.start()
+        #expect(await waitUntil { session.text.hasPrefix("preview") })
+        #expect(live.buffers > 0)
+        session.handleEnter()
+        #expect(live.stopped)
+        #expect(session.phase == .processing)
+        #expect(session.text.hasPrefix("preview"), "preview stays visible while processing")
+        processor.open()
+        #expect(await waitUntil { session.phase == .review })
+        #expect(session.text == "Endgültiger Text.")
     }
 
     var notes: [URL] {

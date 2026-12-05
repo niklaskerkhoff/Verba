@@ -47,10 +47,20 @@ final class AppServices {
     }
 
     func transcriber(for model: TranscriptionModelID) -> any Transcriber {
+        if model == .appleSpeech {
+            return AppleSpeechTranscriber()
+        }
         if let whisper = models.whisperTranscriber(for: model) {
             return whisper
         }
         return UnavailableTranscriber(model: model)
+    }
+
+    /// Live preview while recording (Apple SpeechAnalyzer, independent of the
+    /// model used for the final transcription).
+    func makeLivePreview() -> (any LiveTranscribing)? {
+        guard !AppEnvironment.isUITesting else { return nil }
+        return AppleSpeechLivePreview(language: preferences.language)
     }
 
     /// Starts loading the selected model while the user is still speaking.
