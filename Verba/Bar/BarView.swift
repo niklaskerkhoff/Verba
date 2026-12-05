@@ -7,6 +7,23 @@ struct BarView: View {
     @FocusState private var editorFocused: Bool
 
     static let width: CGFloat = 660
+    static let textFont = Font.system(size: 16, weight: .medium)
+    private static let cornerRadius: CGFloat = 24
+
+    @AppStorage(BarFocusStyle.defaultsKey) private var focusStyle: BarFocusStyle = .default
+    /// Used by the snapshot test instead of the stored style.
+    var styleOverride: BarFocusStyle?
+
+    private var appearance: BarFocusAppearance {
+        (styleOverride ?? focusStyle).appearance(focused: model.isKey)
+    }
+
+    /// A light backdrop on the glass keeps the text readable on busy
+    /// backgrounds; the tinted design uses the accent color instead.
+    /// (A fill rather than `Glass.tint`, which offscreen snapshots cannot render.)
+    private var backdrop: Color {
+        appearance.tint ?? Color(nsColor: .windowBackgroundColor).opacity(0.35)
+    }
 
     private var session: DictationSession { model.session }
 
@@ -14,10 +31,17 @@ struct BarView: View {
         GlassEffectContainer(spacing: 10) {
             VStack(spacing: 8) {
                 bar
-                ModelChips(services: model.services)
+                HStack(spacing: 8) {
+                    ModelChips(services: model.services)
+                    BarFocusStylePicker()
+                }
             }
             .padding(14)
+            .environment(\.barContentOpacity, appearance.contentOpacity)
+            .environment(\.barBackdrop, backdrop)
         }
+        .scaleEffect(appearance.scale)
+        .animation(.easeOut(duration: 0.2), value: appearance)
         .animation(.easeInOut(duration: 0.3), value: session.phase)
         .onChange(of: session.phase) { _, phase in
             if phase == .review { editorFocused = true }
@@ -53,10 +77,26 @@ struct BarView: View {
             }
             footer
         }
+        .opacity(appearance.contentOpacity)
         .padding(.horizontal, 18)
         .padding(.vertical, 14)
         .frame(width: Self.width)
-        .glassEffect(.regular, in: .rect(cornerRadius: 24))
+        .background {
+            if appearance.glow {
+                RoundedRectangle(cornerRadius: Self.cornerRadius)
+                    .stroke(Color.accentColor, lineWidth: 6)
+                    .blur(radius: 10)
+                    .opacity(0.9)
+            }
+        }
+        .background(backdrop, in: .rect(cornerRadius: Self.cornerRadius))
+        .glassEffect(.regular, in: .rect(cornerRadius: Self.cornerRadius))
+        .overlay {
+            if appearance.outline > 0 {
+                RoundedRectangle(cornerRadius: Self.cornerRadius)
+                    .strokeBorder(Color.accentColor.opacity(0.85), lineWidth: appearance.outline)
+            }
+        }
     }
 
     // MARK: - Indicator
@@ -93,19 +133,19 @@ struct BarView: View {
             case .idle, .recording:
                 if session.text.isEmpty {
                     Text("Listening…")
-                        .font(.system(size: 15))
+                        .font(Self.textFont)
                         .foregroundStyle(.secondary)
                         .accessibilityIdentifier("BarPlaceholder")
                 } else {
                     Text(session.text)
-                        .font(.system(size: 15))
+                        .font(Self.textFont)
                         .lineLimit(4)
                         .truncationMode(.head)
                         .accessibilityIdentifier("BarPreview")
                 }
             case .processing:
                 Text(session.text.isEmpty ? String(localized: "Transcribing…") : session.text)
-                    .font(.system(size: 15))
+                    .font(Self.textFont)
                     .lineLimit(1...8)
                     .shimmer()
                     .transition(.opacity)
@@ -113,7 +153,7 @@ struct BarView: View {
             case .review, .inserting, .finished:
                 TextField("", text: Bindable(session).text, axis: .vertical)
                     .textFieldStyle(.plain)
-                    .font(.system(size: 15))
+                    .font(Self.textFont)
                     .lineLimit(1...10)
                     .focused($editorFocused)
                     .disabled(session.phase != .review)
@@ -121,7 +161,7 @@ struct BarView: View {
                     .accessibilityIdentifier("BarResult")
             case .failed:
                 Text("Recording failed.")
-                    .font(.system(size: 15))
+                    .font(Self.textFont)
                     .foregroundStyle(.secondary)
             }
         }
@@ -180,6 +220,11 @@ struct BarView: View {
             }
             .font(.system(size: 12))
             .foregroundStyle(.secondary)
+        } else if appearance.showsClickHint, session.phase == .recording || session.phase == .review {
+            Text("Click the bar to continue.")
+                .font(.system(size: 12))
+                .foregroundStyle(.secondary)
+                .padding(.leading, ShortcutHints.leadingInset)
         } else if session.phase == .recording {
             ShortcutHints()
         }
@@ -187,6 +232,9 @@ struct BarView: View {
 }
 
 private struct ShortcutHints: View {
+    /// Aligns the hints with the text (indicator width + spacing).
+    static let leadingInset: CGFloat = 74
+
     var body: some View {
         HStack(spacing: 16) {
             hint("⏎", "Finish")
@@ -194,8 +242,8 @@ private struct ShortcutHints: View {
             hint("esc", "Cancel")
         }
         .font(.system(size: 11))
-        .foregroundStyle(.tertiary)
-        .padding(.leading, 106)
+        .foregroundStyle(.secondary)
+        .padding(.leading, Self.leadingInset)
     }
 
     private func hint(_ key: String, _ label: LocalizedStringKey) -> some View {

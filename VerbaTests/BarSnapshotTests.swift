@@ -46,9 +46,9 @@ struct BarSnapshotTests {
         return BarModel(session: session, services: services)
     }
 
-    func render(_ model: BarModel, name: String) throws {
+    func render(_ model: BarModel, style: BarFocusStyle? = nil, name: String) throws {
         try render(
-            BarView(model: model)
+            BarView(model: model, styleOverride: style)
                 .padding(20)
                 .background(Color(white: 0.8)),
             name: name
@@ -60,10 +60,17 @@ struct BarSnapshotTests {
         hosting.frame = NSRect(origin: .zero, size: size ?? hosting.fittingSize)
         let window = NSWindow(contentRect: hosting.frame, styleMask: [.borderless], backing: .buffered, defer: false)
         window.contentView = hosting
-        window.setFrameOrigin(NSPoint(x: -10_000, y: -10_000))
+        // Offscreen windows count as occluded once the screen is unlocked, and
+        // SwiftUI stops drawing them. An invisible (alpha 0) window on screen
+        // still draws, without showing anything to the user.
+        window.alphaValue = 0
+        window.ignoresMouseEvents = true
+        window.setFrameOrigin(NSScreen.main?.visibleFrame.origin ?? .zero)
         window.orderFrontRegardless()
         hosting.layoutSubtreeIfNeeded()
         hosting.display()
+        // Let SwiftUI and Core Animation commit the first frame.
+        RunLoop.current.run(until: Date().addingTimeInterval(0.3))
         defer { window.orderOut(nil) }
         let rep = try #require(hosting.bitmapImageRepForCachingDisplay(in: hosting.bounds))
         hosting.cacheDisplay(in: hosting.bounds, to: rep)
@@ -96,6 +103,20 @@ struct BarSnapshotTests {
         let mic = makeModel(textField: true)
         mic.notice = .microphoneDenied
         try render(mic, name: "5-microphone")
+    }
+
+    @Test func renderFocusStyles() async throws {
+        defer { try? FileManager.default.removeItem(at: temp) }
+        for style in BarFocusStyle.allCases {
+            for focused in [true, false] {
+                let model = makeModel(textField: true)
+                model.session.start()
+                model.session.handleEnter()
+                try await Task.sleep(for: .milliseconds(300))
+                model.isKey = focused
+                try render(model, style: style, name: "style-\(style.rawValue)-\(focused ? "focused" : "unfocused")")
+            }
+        }
     }
 
     @Test func renderSettings() async throws {

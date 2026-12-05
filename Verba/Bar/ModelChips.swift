@@ -15,7 +15,7 @@ struct ModelChips: View {
             }
             .popover(isPresented: $showsTranscription, arrowEdge: .bottom) {
                 ModelPopover(title: "Transcription") {
-                    TranscriptionModelList(services: services)
+                    TranscriptionModelList(services: services, allowsDeletion: false)
                 }
             }
             .accessibilityIdentifier("TranscriptionChip")
@@ -25,7 +25,7 @@ struct ModelChips: View {
             }
             .popover(isPresented: $showsCleanup, arrowEdge: .bottom) {
                 ModelPopover(title: "Cleanup") {
-                    CleanupModelList(services: services)
+                    CleanupModelList(services: services, allowsDeletion: false)
                 }
             }
             .accessibilityIdentifier("CleanupChip")
@@ -50,17 +50,37 @@ struct ModelChip: View {
                 Text(verbatim: title)
                 Image(systemName: "chevron.down")
                     .font(.system(size: 8, weight: .bold))
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(.secondary)
             }
-            .font(.system(size: 11, weight: .medium))
-            .foregroundStyle(.secondary)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 5)
-            .contentShape(.capsule)
+            .modifier(ChipStyle())
         }
         .buttonStyle(.plain)
-        .glassEffect(.regular.interactive(), in: .capsule)
     }
+}
+
+/// Text and glass of the small controls below the bar.
+struct ChipStyle: ViewModifier {
+    @Environment(\.barContentOpacity) private var contentOpacity
+    @Environment(\.barBackdrop) private var backdrop
+
+    func body(content: Content) -> some View {
+        content
+            .font(.system(size: 12, weight: .medium))
+            .foregroundStyle(.primary)
+            .opacity(contentOpacity)
+            .padding(.horizontal, 11)
+            .padding(.vertical, 6)
+            .background(backdrop, in: .capsule)
+            .contentShape(.capsule)
+            .glassEffect(.regular.interactive(), in: .capsule)
+    }
+}
+
+extension EnvironmentValues {
+    /// Dims text and controls of the bar while it does not have focus.
+    @Entry var barContentOpacity: Double = 1
+    /// A fill on the glass of the bar and its chips, for contrast.
+    @Entry var barBackdrop: Color = .clear
 }
 
 private struct ModelPopover<Content: View>: View {
