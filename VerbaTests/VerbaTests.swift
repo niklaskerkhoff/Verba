@@ -1,19 +1,11 @@
-//
-//  VerbaTests.swift
-//  VerbaTests
-//
-//  Created by Niklas on 05.12.26.
-//
-
 import Testing
+import VerbaCore
 @testable import Verba
 
+/// App-level tests. Most logic lives in the VerbaCore package and is tested
+/// there with `swift test`.
 struct VerbaTests {
-
-    @Test func example() async throws {
-        // Write your test here and use APIs like `#expect(...)` to check expected conditions.
-        // Swift Testing Documentation
-        // https://developer.apple.com/documentation/testing
+    @Test func debugBuildsUseDebugPaths() {
+        #expect(AppEnvironment.paths == VerbaPaths.debug)
     }
-
 }
