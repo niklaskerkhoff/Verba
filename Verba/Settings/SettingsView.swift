@@ -6,30 +6,15 @@ struct SettingsView: View {
     var body: some View {
         TabView {
             Tab("General", systemImage: "gearshape") {
-                GeneralSettingsView()
+                GeneralSettingsView(services: services)
             }
             Tab("Models", systemImage: "cpu") {
                 ModelsSettingsView(services: services)
             }
             Tab("History", systemImage: "clock.arrow.circlepath") {
-                Text("History")
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                HistorySettingsView(services: services)
             }
         }
-        .frame(minWidth: 560, minHeight: 420)
+        .frame(minWidth: 600, minHeight: 480)
     }
 }
-
-struct GeneralSettingsView: View {
-    var body: some View {
-        Form {
-            Section {
-                Button("Quit Verba") {
-                    NSApp.terminate(nil)
-                }
-            }
-        }
-        .formStyle(.grouped)
-    }
-}
-
