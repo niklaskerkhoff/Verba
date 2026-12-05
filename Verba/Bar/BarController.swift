@@ -28,7 +28,9 @@ final class BarController {
         guard let model else { return }
         model.isKey = isKey
         guard isKey else { return }
-        let target = FocusReader.captureTarget()
+        let trigger: FocusLog.Trigger = model.hasBeenKey ? .clickBack : .barShown
+        model.hasBeenKey = true
+        let target = FocusLog.shared.captureTarget(trigger: trigger, session: model.logID)
         if target.app != nil {
             model.session.updateTarget(target)
         }
@@ -50,7 +52,8 @@ final class BarController {
 
     func open() {
         // Capture the target before the bar is shown.
-        let target = FocusReader.captureTarget()
+        let logID = UUID()
+        let target = FocusLog.shared.captureTarget(trigger: .hotkey, session: logID)
         let services = services
         let inserter = PanelHidingInserter(base: PasteboardTextInserter()) { [weak self] in
             self?.hidePanelForInsertion()
@@ -64,9 +67,10 @@ final class BarController {
             noteWriter: services.noteWriter,
             liveTranscriber: services.makeLivePreview()
         )
-        let model = BarModel(session: session, services: services)
+        let model = BarModel(session: session, services: services, logID: logID)
         model.openSettings = { [weak self] in self?.onOpenSettings() }
-        session.onFinish = { [weak self] _ in
+        session.onFinish = { [weak self] session in
+            FocusLog.shared.logOutcome(session: session, logID: logID)
             self?.close()
             self?.services.purgeHistory()
         }
@@ -100,7 +104,7 @@ final class BarController {
         guard let model else { return }
         switch command {
         case .escape:
-            model.session.cancel()
+            model.escape()
         case .enter:
             if model.notice != nil, model.session.phase == .idle {
                 model.session.cancel()

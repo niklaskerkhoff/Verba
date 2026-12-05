@@ -11,8 +11,8 @@ import VerbaCore
 @MainActor
 @Suite(.enabled(if: ProcessInfo.processInfo.environment["VERBA_RENDER_SNAPSHOTS"] != nil))
 struct BarSnapshotTests {
-    let output = URL(filePath: ProcessInfo.processInfo.environment["VERBA_RENDER_SNAPSHOTS"] ?? "/tmp")
-    let temp = FileManager.default.temporaryDirectory.appending(path: "verba-snapshots-\(UUID())")
+    let output = URL(filePath: ProcessInfo.processInfo.environment["VERBA_RENDER_SNAPSHOTS"] ?? AppEnvironment.testOutputDirectory.appending(path: "Snapshots").path)
+    let temp = AppEnvironment.testOutputDirectory.appending(path: "verba-snapshots-\(UUID())")
 
     struct Processor: DictationProcessing {
         let text: String
@@ -27,7 +27,7 @@ struct BarSnapshotTests {
 
     func makeModel(textField: Bool) -> BarModel {
         let paths = VerbaPaths.temporary(in: temp)
-        let services = AppServices(paths: paths, preferences: Preferences(defaults: UserDefaults(suiteName: "verba-snapshots")!))
+        let services = AppServices(paths: paths, preferences: Preferences(defaults: TestDefaults.make("verba-snapshots")))
         let target = DictationTarget(
             app: TargetApp(bundleIdentifier: "com.apple.TextEdit", name: "TextEdit", processIdentifier: 1),
             focusedElement: textField ? FocusedElementInfo(role: "AXTextArea", isValueSettable: true) : nil,
@@ -43,12 +43,22 @@ struct BarSnapshotTests {
             inserter: NoInsert(),
             noteWriter: services.noteWriter
         )
-        return BarModel(session: session, services: services)
+        let model = BarModel(session: session, services: services)
+        model.isKey = true
+        return model
     }
 
-    func render(_ model: BarModel, style: BarFocusStyle? = nil, name: String) throws {
+    func waitForReview(_ model: BarModel) async throws {
+        let deadline = ContinuousClock.now + .seconds(5)
+        while model.session.phase != .review, ContinuousClock.now < deadline {
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        try #require(model.session.phase == .review)
+    }
+
+    func render(_ model: BarModel, name: String) throws {
         try render(
-            BarView(model: model, styleOverride: style)
+            BarView(model: model)
                 .padding(20)
                 .background(Color(white: 0.8)),
             name: name
@@ -91,13 +101,13 @@ struct BarSnapshotTests {
         let review = makeModel(textField: false)
         review.session.start()
         review.session.handleEnter()
-        try await Task.sleep(for: .milliseconds(300))
+        try await waitForReview(review)
         try render(review, name: "3-review-no-text-field")
 
         let reviewField = makeModel(textField: true)
         reviewField.session.start()
         reviewField.session.handleEnter()
-        try await Task.sleep(for: .milliseconds(300))
+        try await waitForReview(reviewField)
         try render(reviewField, name: "4-review")
 
         let mic = makeModel(textField: true)
@@ -105,17 +115,20 @@ struct BarSnapshotTests {
         try render(mic, name: "5-microphone")
     }
 
-    @Test func renderFocusStyles() async throws {
+    @Test func renderFocusStates() async throws {
         defer { try? FileManager.default.removeItem(at: temp) }
-        for style in BarFocusStyle.allCases {
-            for focused in [true, false] {
-                let model = makeModel(textField: true)
-                model.session.start()
-                model.session.handleEnter()
-                try await Task.sleep(for: .milliseconds(300))
-                model.isKey = focused
-                try render(model, style: style, name: "style-\(style.rawValue)-\(focused ? "focused" : "unfocused")")
-            }
+        for focused in [true, false] {
+            let recording = makeModel(textField: true)
+            recording.session.text = "Das Meeting morgen beginnt um zehn Uhr, und danach gehen wir gemeinsam essen."
+            recording.isKey = focused
+            try render(recording, name: "focus-recording-\(focused ? "focused" : "unfocused")")
+
+            let review = makeModel(textField: true)
+            review.session.start()
+            review.session.handleEnter()
+            try await waitForReview(review)
+            review.isKey = focused
+            try render(review, name: "focus-review-\(focused ? "focused" : "unfocused")")
         }
     }
 
@@ -123,7 +136,7 @@ struct BarSnapshotTests {
         defer { try? FileManager.default.removeItem(at: temp) }
         let services = AppServices(
             paths: VerbaPaths.temporary(in: temp),
-            preferences: Preferences(defaults: UserDefaults(suiteName: "verba-snapshots")!)
+            preferences: Preferences(defaults: TestDefaults.make("verba-snapshots"))
         )
         let now = Date()
         try services.history.save(HistoryEntry(

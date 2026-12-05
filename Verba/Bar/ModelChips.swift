@@ -5,15 +5,31 @@ import VerbaCore
 /// with the model list.
 struct ModelChips: View {
     let services: AppServices
-    @State private var showsTranscription = false
-    @State private var showsCleanup = false
+    /// Which popover is open; kept in `BarModel` so that Esc can close it.
+    @Binding var openPopover: BarPopover?
+
+    private var showsTranscription: Binding<Bool> { binding(for: .transcription) }
+    private var showsCleanup: Binding<Bool> { binding(for: .cleanup) }
+
+    private func binding(for popover: BarPopover) -> Binding<Bool> {
+        Binding(
+            get: { openPopover == popover },
+            set: { isOpen in
+                if isOpen {
+                    openPopover = popover
+                } else if openPopover == popover {
+                    openPopover = nil
+                }
+            }
+        )
+    }
 
     var body: some View {
         HStack(spacing: 8) {
             ModelChip(systemImage: "waveform", title: services.transcriptionModel.displayName) {
-                showsTranscription.toggle()
+                showsTranscription.wrappedValue.toggle()
             }
-            .popover(isPresented: $showsTranscription, arrowEdge: .bottom) {
+            .popover(isPresented: showsTranscription, arrowEdge: .bottom) {
                 ModelPopover(title: "Transcription") {
                     TranscriptionModelList(services: services, allowsDeletion: false)
                 }
@@ -21,9 +37,9 @@ struct ModelChips: View {
             .accessibilityIdentifier("TranscriptionChip")
 
             ModelChip(systemImage: "sparkles", title: cleanupTitle) {
-                showsCleanup.toggle()
+                showsCleanup.wrappedValue.toggle()
             }
-            .popover(isPresented: $showsCleanup, arrowEdge: .bottom) {
+            .popover(isPresented: showsCleanup, arrowEdge: .bottom) {
                 ModelPopover(title: "Cleanup") {
                     CleanupModelList(services: services, allowsDeletion: false)
                 }
@@ -55,6 +71,22 @@ struct ModelChip: View {
             .modifier(ChipStyle())
         }
         .buttonStyle(.plain)
+    }
+}
+
+/// The gear next to the model chips: opens Settings.
+struct SettingsChip: View {
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: "gearshape")
+                .modifier(ChipStyle())
+        }
+        .buttonStyle(.plain)
+        .help(Text("Settings"))
+        .accessibilityLabel(Text("Settings"))
+        .accessibilityIdentifier("SettingsButton")
     }
 }
 

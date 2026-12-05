@@ -1,7 +1,8 @@
 import SwiftUI
 import VerbaCore
 
-/// The dictation bar: level meter, transcript and controls on Liquid Glass.
+/// The dictation bar: transcript on top, controls and level meter in the
+/// bottom row, model chips and settings below, all on Liquid Glass.
 struct BarView: View {
     @Bindable var model: BarModel
     @FocusState private var editorFocused: Bool
@@ -9,21 +10,16 @@ struct BarView: View {
     static let width: CGFloat = 660
     static let textFont = Font.system(size: 16, weight: .medium)
     private static let cornerRadius: CGFloat = 24
+    /// Height of the bottom row (fits the level meter and the action button),
+    /// fixed so that swapping its contents never changes the layout.
+    static let bottomRowHeight: CGFloat = 30
 
-    @AppStorage(BarFocusStyle.defaultsKey) private var focusStyle: BarFocusStyle = .default
-    /// Used by the snapshot test instead of the stored style.
-    var styleOverride: BarFocusStyle?
-
-    private var appearance: BarFocusAppearance {
-        (styleOverride ?? focusStyle).appearance(focused: model.isKey)
-    }
+    private var appearance: BarFocusAppearance { .forFocus(model.isKey) }
 
     /// A light backdrop on the glass keeps the text readable on busy
-    /// backgrounds; the tinted design uses the accent color instead.
-    /// (A fill rather than `Glass.tint`, which offscreen snapshots cannot render.)
-    private var backdrop: Color {
-        appearance.tint ?? Color(nsColor: .windowBackgroundColor).opacity(0.35)
-    }
+    /// backgrounds. (A fill rather than `Glass.tint`, which offscreen
+    /// snapshots cannot render.)
+    private var backdrop: Color { Color(nsColor: .windowBackgroundColor).opacity(0.35) }
 
     private var session: DictationSession { model.session }
 
@@ -32,14 +28,16 @@ struct BarView: View {
             VStack(spacing: 8) {
                 bar
                 HStack(spacing: 8) {
-                    ModelChips(services: model.services)
-                    BarFocusStylePicker()
+                    ModelChips(services: model.services, openPopover: $model.openPopover)
+                    SettingsChip { model.openSettings() }
                 }
             }
             .padding(14)
             .environment(\.barContentOpacity, appearance.contentOpacity)
             .environment(\.barBackdrop, backdrop)
         }
+        // A render transform of the finished layout: nothing is laid out
+        // again while the bar shrinks, so the text does not move or re-wrap.
         .scaleEffect(appearance.scale)
         .animation(.easeOut(duration: 0.2), value: appearance)
         .animation(.easeInOut(duration: 0.3), value: session.phase)
@@ -50,75 +48,66 @@ struct BarView: View {
 
     private var bar: some View {
         VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .center, spacing: 14) {
-                indicator
-                    .frame(width: 60, height: 30)
-
-                mainText
-                    .frame(maxWidth: .infinity, alignment: .leading)
-
-                Button {
-                    model.openSettings()
-                } label: {
-                    Image(systemName: "gearshape")
-                        .font(.system(size: 15, weight: .medium))
-                        .frame(width: 28, height: 28)
-                        .contentShape(.rect)
-                }
-                .buttonStyle(.plain)
-                .foregroundStyle(.secondary)
-                .help(Text("Settings"))
-                .accessibilityIdentifier("SettingsButton")
-
-                if showsActions {
-                    actionButton
-                        .transition(.opacity)
-                }
-            }
-            footer
+            mainText
+                .frame(maxWidth: .infinity, minHeight: 22, alignment: .leading)
+            notices
+            bottomRow
         }
         .opacity(appearance.contentOpacity)
         .padding(.horizontal, 18)
         .padding(.vertical, 14)
         .frame(width: Self.width)
-        .background {
-            if appearance.glow {
-                RoundedRectangle(cornerRadius: Self.cornerRadius)
-                    .stroke(Color.accentColor, lineWidth: 6)
-                    .blur(radius: 10)
-                    .opacity(0.9)
-            }
-        }
         .background(backdrop, in: .rect(cornerRadius: Self.cornerRadius))
         .glassEffect(.regular, in: .rect(cornerRadius: Self.cornerRadius))
-        .overlay {
-            if appearance.outline > 0 {
-                RoundedRectangle(cornerRadius: Self.cornerRadius)
-                    .strokeBorder(Color.accentColor.opacity(0.85), lineWidth: appearance.outline)
-            }
-        }
     }
 
-    // MARK: - Indicator
+    // MARK: - Bottom row
+
+    /// Controls on the left, the level meter (or the action button) on the right.
+    private var bottomRow: some View {
+        HStack(spacing: 12) {
+            // Both are always laid out; only their opacity changes, so focus
+            // changes never resize the bar.
+            ZStack(alignment: .leading) {
+                BarControls(session: session, hasNotice: model.notice != nil)
+                    .opacity(appearance.showsClickHint ? 0 : 1)
+                    .allowsHitTesting(!appearance.showsClickHint)
+                Text("Click the bar to continue.")
+                    .font(.system(size: 12))
+                    .foregroundStyle(.secondary)
+                    .opacity(appearance.showsClickHint ? 1 : 0)
+                    .accessibilityHidden(!appearance.showsClickHint)
+                    .accessibilityIdentifier("ClickHint")
+            }
+            Spacer(minLength: 0)
+            indicator
+        }
+        .frame(height: Self.bottomRowHeight)
+    }
 
     @ViewBuilder
     private var indicator: some View {
-        switch session.phase {
-        case .idle, .recording:
-            LevelMeterView(levels: session.levelHistory, isActive: session.isRecording)
-        case .processing:
-            Image(systemName: "waveform")
-                .font(.system(size: 20, weight: .medium))
-                .foregroundStyle(.tint)
-                .symbolEffect(.variableColor.iterative, options: .repeating)
-        case .review, .inserting, .finished:
-            Image(systemName: "text.cursor")
-                .font(.system(size: 18, weight: .medium))
-                .foregroundStyle(.secondary)
-        case .failed:
-            Image(systemName: "exclamationmark.triangle.fill")
-                .font(.system(size: 18))
-                .foregroundStyle(.yellow)
+        if showsActions {
+            actionButton
+                .transition(.opacity)
+        } else {
+            switch session.phase {
+            case .idle, .recording:
+                LevelMeterView(levels: session.levelHistory, isActive: session.isRecording)
+                    .frame(width: 60, height: Self.bottomRowHeight)
+            case .processing:
+                Image(systemName: "waveform")
+                    .font(.system(size: 20, weight: .medium))
+                    .foregroundStyle(.tint)
+                    .symbolEffect(.variableColor.iterative, options: .repeating)
+                    .frame(width: 60, height: Self.bottomRowHeight)
+            case .review, .inserting, .finished:
+                EmptyView()
+            case .failed:
+                Image(systemName: "exclamationmark.triangle.fill")
+                    .font(.system(size: 18))
+                    .foregroundStyle(.yellow)
+            }
         }
     }
 
@@ -175,7 +164,7 @@ struct BarView: View {
 
     private var actionButton: some View {
         Menu {
-            Button("Insert") { session.insertAnyway() }
+            Button("Insert") { model.insertAnyway() }
                 .keyboardShortcut(session.insertsOnEnter ? KeyboardShortcut(.return, modifiers: []) : nil)
             Button("Save as Note") { session.handleSaveNote() }
                 .keyboardShortcut(.return, modifiers: [.command, .shift])
@@ -191,10 +180,10 @@ struct BarView: View {
         .accessibilityIdentifier("PrimaryAction")
     }
 
-    // MARK: - Footer
+    // MARK: - Notices between text and bottom row
 
     @ViewBuilder
-    private var footer: some View {
+    private var notices: some View {
         if let issue = session.issue {
             IssueView(issue: issue)
         } else if session.phase == .review, !session.insertsOnEnter {
@@ -210,7 +199,7 @@ struct BarView: View {
                 }
                 Spacer(minLength: 0)
                 if session.target.accessibilityTrusted {
-                    Button("Insert anyway") { session.insertAnyway() }
+                    Button("Insert anyway") { model.insertAnyway() }
                         .buttonStyle(.glass)
                         .controlSize(.small)
                         .accessibilityIdentifier("InsertAnyway")
@@ -220,36 +209,71 @@ struct BarView: View {
             }
             .font(.system(size: 12))
             .foregroundStyle(.secondary)
-        } else if appearance.showsClickHint, session.phase == .recording || session.phase == .review {
-            Text("Click the bar to continue.")
-                .font(.system(size: 12))
-                .foregroundStyle(.secondary)
-                .padding(.leading, ShortcutHints.leadingInset)
-        } else if session.phase == .recording {
-            ShortcutHints()
         }
     }
 }
 
-private struct ShortcutHints: View {
-    /// Aligns the hints with the text (indicator width + spacing).
-    static let leadingInset: CGFloat = 74
+/// The shortcuts of the current phase, clickable for the mouse.
+private struct BarControls: View {
+    let session: DictationSession
+    let hasNotice: Bool
 
     var body: some View {
-        HStack(spacing: 16) {
-            hint("⏎", "Finish")
-            hint("⇧⌘⏎", "Save as Note")
-            hint("esc", "Cancel")
+        HStack(spacing: 6) {
+            if hasNotice {
+                control("esc", "Cancel", id: "CancelControl") { session.cancel() }
+            } else {
+                switch session.phase {
+                case .idle, .recording:
+                    control("⏎", "Finish", id: "FinishControl") { session.handleEnter() }
+                    control("⇧⌘⏎", "Save as Note", id: "SaveNoteControl") { session.handleSaveNote() }
+                    control("esc", "Cancel", id: "CancelControl") { session.cancel() }
+                case .processing, .review, .inserting:
+                    control("⇧⌘⏎", "Save as Note", id: "SaveNoteControl") { session.handleSaveNote() }
+                    control("esc", "Cancel", id: "CancelControl") { session.cancel() }
+                case .finished, .failed:
+                    control("esc", "Cancel", id: "CancelControl") { session.cancel() }
+                }
+            }
         }
-        .font(.system(size: 11))
-        .foregroundStyle(.secondary)
-        .padding(.leading, Self.leadingInset)
+        // Aligns the key symbols with the text above.
+        .padding(.leading, -6)
     }
 
-    private func hint(_ key: String, _ label: LocalizedStringKey) -> some View {
-        HStack(spacing: 4) {
-            Text(verbatim: key).fontWeight(.semibold)
-            Text(label)
+    private func control(_ key: String, _ label: LocalizedStringKey, id: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 4) {
+                Text(verbatim: key).fontWeight(.semibold)
+                Text(label)
+            }
+            .font(.system(size: 11))
+            .foregroundStyle(.secondary)
+            .padding(.horizontal, 6)
+            .padding(.vertical, 4)
+            .contentShape(.rect(cornerRadius: 6))
+        }
+        .buttonStyle(BarControlButtonStyle())
+        .accessibilityIdentifier(id)
+    }
+}
+
+/// A plain button that shows a light highlight on hover and press.
+private struct BarControlButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        BarControlLabel(configuration: configuration)
+    }
+
+    private struct BarControlLabel: View {
+        let configuration: ButtonStyleConfiguration
+        @State private var hovering = false
+
+        var body: some View {
+            configuration.label
+                .background(
+                    Color.primary.opacity(configuration.isPressed ? 0.14 : hovering ? 0.07 : 0),
+                    in: .rect(cornerRadius: 6)
+                )
+                .onHover { hovering = $0 }
         }
     }
 }
