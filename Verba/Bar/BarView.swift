@@ -12,8 +12,9 @@ struct BarView: View {
 
     var body: some View {
         GlassEffectContainer(spacing: 10) {
-            VStack(spacing: 10) {
+            VStack(spacing: 8) {
                 bar
+                ModelChips(services: model.services)
             }
             .padding(14)
         }
@@ -27,7 +28,7 @@ struct BarView: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .center, spacing: 14) {
                 indicator
-                    .frame(width: 92, height: 30)
+                    .frame(width: 60, height: 30)
 
                 mainText
                     .frame(maxWidth: .infinity, alignment: .leading)
