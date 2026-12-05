@@ -12,6 +12,7 @@ that a restarted session can continue where the previous one stopped.
 | M4 cleanup | `m4-cleanup` | done |
 | M5 model selection | `m5-model-selection` | done |
 | M6 settings window and history | `m6-settings-history` | done |
+| M7 bar polish after first test (feedback 2026-12-05) | `m7-bar-polish` | done, design choice open |
 
 ## M0 project base
 
@@ -118,6 +119,26 @@ that a restarted session can continue where the previous one stopped.
 - Tests: reprocessing (text and models replaced, rest kept; missing audio),
   change notifications, list model, retention purge. Settings tabs added to
   the snapshot test.
+
+## M7 bar polish (feedback after the first manual test)
+
+- Stronger text: 16 pt medium in the bar, chips 12 pt in the primary color,
+  shortcut hints in secondary instead of tertiary, a light backdrop on the
+  glass for contrast.
+- The model popovers below the bar no longer show the trash button (deleting
+  stays in Settings → Models).
+- The bar tracks whether it has keyboard focus. Five designs for focused vs.
+  not focused (contrast, tint, outline, glow, fade with "Click the bar to
+  continue"), selectable in a temporary "Design" menu next to the model
+  chips. **Open:** Niklas picks one; then remove `BarFocusStyle`'s other
+  cases and the picker.
+- The text goes to the field focused last: when the bar gets focus again,
+  Verba re-reads the frontmost app and its focused element and updates the
+  session's target (the panel never activates Verba, so the frontmost app is
+  the one clicked last).
+- Snapshot test renders every design in both states. Offscreen rendering
+  cannot draw `Glass.tint`, so the backdrop and tint are plain fills under the
+  glass.
 
 ## Test results (final run, 2026-12-05)
 

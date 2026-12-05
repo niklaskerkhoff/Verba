@@ -130,3 +130,17 @@ Decisions made during the autonomous implementation, with reasons.
 - **Permissions are shown in General** with live status, since a background
   app has no other place to explain why insertion does not work.
 - **German UI uses "sichern"** for saving notes, matching macOS terminology.
+
+## Bar polish (after the first manual test)
+
+- **The text goes to the field focused last.** While the bar is open the user
+  may click around (Verba keeps listening). When the bar becomes key again,
+  the target is re-read; the non-activating panel leaves the last clicked app
+  frontmost, so that is the right target. The target is frozen once
+  insertion starts.
+- **Focus is shown on the bar itself**, not with a close button (Niklas
+  decided against an X for now): five candidate designs, chosen with a
+  temporary picker.
+- **No saturation filter or `Glass.tint`** on the bar: filters over glass and
+  tinted glass did not render in offscreen snapshots, so they could not be
+  checked; plain fills under the glass give the same effect.
