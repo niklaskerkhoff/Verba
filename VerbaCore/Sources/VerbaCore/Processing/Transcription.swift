@@ -107,14 +107,17 @@ public struct DictationPipeline: DictationProcessing {
     }
 
     public func process(audioURL: URL, target: DictationTarget) async throws -> ProcessedText {
-        let raw = try await transcriber.transcribe(audioURL: audioURL, language: language)
-            .trimmingCharacters(in: .whitespacesAndNewlines)
+        let raw = TranscriptNormalizer.normalize(
+            try await transcriber.transcribe(audioURL: audioURL, language: language)
+        ).trimmingCharacters(in: .whitespacesAndNewlines)
         try Task.checkCancellation()
         guard let cleaner, !raw.isEmpty else {
             return ProcessedText(rawTranscript: raw, text: raw, transcriptionModel: transcriptionModelName)
         }
         let context = CleanupContext(language: language, targetApp: target.app)
-        let cleaned = try await cleaner.clean(raw, context: context)
+        // The raw transcript has no foreign script left, so any in the
+        // result was added by the cleanup model and goes as well.
+        let cleaned = TranscriptNormalizer.normalize(try await cleaner.clean(raw, context: context))
         return ProcessedText(
             rawTranscript: raw,
             text: cleaned,
