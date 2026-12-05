@@ -12,6 +12,8 @@ let package = Package(
     dependencies: [
         // WhisperKit, now distributed as "Argmax Open-Source SDK".
         .package(url: "https://github.com/argmaxinc/argmax-oss-swift.git", from: "1.1.1"),
+        // llama.cpp (official XCFramework) for the local cleanup model.
+        .package(url: "https://github.com/mattt/llama.swift.git", from: "3.1.1"),
     ],
     targets: [
         // Headless logic without third-party dependencies.
@@ -26,6 +28,7 @@ let package = Package(
             dependencies: [
                 "VerbaCore",
                 .product(name: "WhisperKit", package: "argmax-oss-swift"),
+                .product(name: "LlamaSwift", package: "llama.swift"),
             ],
             swiftSettings: [.swiftLanguageMode(.v6)]
         ),
