@@ -47,11 +47,17 @@ struct BarSnapshotTests {
     }
 
     func render(_ model: BarModel, name: String) throws {
-        let view = BarView(model: model)
-            .padding(20)
-            .background(Color(white: 0.8))
+        try render(
+            BarView(model: model)
+                .padding(20)
+                .background(Color(white: 0.8)),
+            name: name
+        )
+    }
+
+    func render(_ view: some View, size: NSSize? = nil, name: String) throws {
         let hosting = NSHostingView(rootView: view)
-        hosting.frame = NSRect(origin: .zero, size: hosting.fittingSize)
+        hosting.frame = NSRect(origin: .zero, size: size ?? hosting.fittingSize)
         let window = NSWindow(contentRect: hosting.frame, styleMask: [.borderless], backing: .buffered, defer: false)
         window.contentView = hosting
         window.setFrameOrigin(NSPoint(x: -10_000, y: -10_000))
@@ -90,5 +96,33 @@ struct BarSnapshotTests {
         let mic = makeModel(textField: true)
         mic.notice = .microphoneDenied
         try render(mic, name: "5-microphone")
+    }
+
+    @Test func renderSettings() async throws {
+        defer { try? FileManager.default.removeItem(at: temp) }
+        let services = AppServices(
+            paths: VerbaPaths.temporary(in: temp),
+            preferences: Preferences(defaults: UserDefaults(suiteName: "verba-snapshots")!)
+        )
+        let now = Date()
+        try services.history.save(HistoryEntry(
+            date: now.addingTimeInterval(-90),
+            rawTranscript: "äh also das Meeting morgen beginnt um zehn Uhr",
+            cleanedText: "Das Meeting morgen beginnt um zehn Uhr.",
+            targetApp: TargetApp(bundleIdentifier: "com.apple.mail", name: "Mail", processIdentifier: 1),
+            status: .inserted,
+            duration: 4.2
+        ))
+        try services.history.save(HistoryEntry(
+            date: now.addingTimeInterval(-600),
+            rawTranscript: "Einkaufsliste: Milch, Brot, Eier",
+            targetApp: TargetApp(bundleIdentifier: "com.apple.finder", name: "Finder", processIdentifier: 2),
+            status: .saved,
+            duration: 3
+        ))
+        let size = NSSize(width: 600, height: 520)
+        try render(GeneralSettingsView(services: services), size: size, name: "6-settings-general")
+        try render(ModelsSettingsView(services: services), size: size, name: "7-settings-models")
+        try render(HistorySettingsView(services: services), size: size, name: "8-settings-history")
     }
 }
