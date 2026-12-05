@@ -108,3 +108,25 @@ Decisions made during the autonomous implementation, with reasons.
   is kept, so a later re-download picks it up again.
 - **Model chips open the same list views as Settings** (`ModelLists.swift`),
   so downloads can be started and watched from the bar as well.
+
+## Settings and history
+
+- **History "Insert" targets the app of the original dictation.** When the
+  button is clicked, Settings is the active window, so "the frontmost app" is
+  Verba itself. The entry already records the target app; Verba activates it
+  (by bundle id, since the process may have restarted) and pastes into its
+  focused field. The button is disabled when the app is not running.
+- **"Transcribe Again" overwrites the entry's text** (raw and cleaned) and the
+  model names, keeping date, status and target app. It uses the models
+  currently selected; that is the point of the button (try a better model).
+- **Retention purge runs every minute** plus on launch, after each dictation
+  and when the setting changes. A file system watcher would be more precise
+  but the shortest retention is 10 minutes.
+- **History changes are broadcast with a notification** from `HistoryStore`,
+  so the History tab updates while a dictation finishes or a purge runs.
+- **Open at login uses `SMAppService.mainApp`** (macOS 13+), no helper app.
+  The toggle shows "on" while macOS waits for approval, with a button to the
+  Login Items settings.
+- **Permissions are shown in General** with live status, since a background
+  app has no other place to explain why insertion does not work.
+- **German UI uses "sichern"** for saving notes, matching macOS terminology.
