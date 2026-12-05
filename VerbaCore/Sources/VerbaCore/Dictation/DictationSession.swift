@@ -45,7 +45,9 @@ public final class DictationSession {
     }
 
     public let id = UUID()
-    public let target: DictationTarget
+    /// Where the text goes. Updated when the user comes back to the bar after
+    /// clicking into another field (see `updateTarget(_:)`).
+    public private(set) var target: DictationTarget
     public private(set) var phase: Phase = .idle
     public private(set) var issue: DictationIssue?
     /// Current input level, 0…1.
@@ -151,6 +153,21 @@ public final class DictationSession {
         level = 0
         levelHistory = Array(repeating: 0, count: Self.levelHistoryCount)
         return recordedDuration
+    }
+
+    /// Replaces the target with the field that is focused now.
+    ///
+    /// The bar does not activate Verba, so while it is open the user can click
+    /// into another text field (in any app). When they return to the bar, the
+    /// field they clicked last is where the text should go. Ignored once
+    /// insertion has started.
+    public func updateTarget(_ newTarget: DictationTarget) {
+        switch phase {
+        case .idle, .recording, .processing, .review, .failed:
+            target = newTarget
+        case .inserting, .finished:
+            break
+        }
     }
 
     // MARK: - Commands

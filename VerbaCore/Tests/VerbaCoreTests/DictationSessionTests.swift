@@ -107,6 +107,32 @@ final class DictationSessionTests {
         #expect(history.entry(id: session.id)?.noteFileName == note.lastPathComponent)
     }
 
+    @Test func textGoesToTheFieldFocusedLast() async throws {
+        // Opened without a text field, then the user clicked into one.
+        let session = makeSession(target: Self.noTextFieldTarget)
+        session.start()
+        session.handleEnter()
+        #expect(await waitUntil { session.phase == .review })
+        #expect(!session.insertsOnEnter)
+
+        session.updateTarget(Self.textFieldTarget)
+        #expect(session.insertsOnEnter)
+        session.handleEnter()
+        #expect(await waitUntil { session.isFinished })
+
+        #expect(inserter.targets == [Self.textFieldTarget])
+        #expect(history.entry(id: session.id)?.targetApp == Self.textEdit)
+        #expect(notes.isEmpty)
+    }
+
+    @Test func targetIsFixedOnceFinished() async {
+        let session = makeSession()
+        session.start()
+        session.cancel()
+        session.updateTarget(Self.noTextFieldTarget)
+        #expect(session.target == Self.textFieldTarget)
+    }
+
     @Test func insertAnywayInsertsWithoutTextField() async {
         let session = makeSession(target: Self.noTextFieldTarget)
         session.start()

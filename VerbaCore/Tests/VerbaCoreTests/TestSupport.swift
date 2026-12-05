@@ -80,12 +80,17 @@ final class FakeProcessor: DictationProcessing, @unchecked Sendable {
 final class FakeInserter: TextInserting, @unchecked Sendable {
     private let lock = NSLock()
     private var _inserted: [String] = []
+    private var _targets: [DictationTarget] = []
     var error: Error?
     var inserted: [String] { lock.withLock { _inserted } }
+    var targets: [DictationTarget] { lock.withLock { _targets } }
 
     func insert(_ text: String, into target: DictationTarget) async throws {
         if let error { throw error }
-        lock.withLock { _inserted.append(text) }
+        lock.withLock {
+            _inserted.append(text)
+            _targets.append(target)
+        }
     }
 }
 
