@@ -1,12 +1,20 @@
 import AppKit
+import KeyboardShortcuts
 import VerbaCore
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private var settingsWindowController: SettingsWindowController?
+    private let history = HistoryStore(directory: AppEnvironment.paths.historyDirectory)
+    private lazy var barController = BarController(history: history, makeAudioSource: { MicrophoneSource() })
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.mainMenu = MainMenu.make()
         guard !AppEnvironment.isRunningUnitTests else { return }
+
+        barController.onOpenSettings = { [weak self] in self?.showSettings() }
+        KeyboardShortcuts.onKeyDown(for: .toggleDictation) { [weak self] in
+            self?.barController.hotkeyPressed()
+        }
         if !UserDefaults.standard.bool(forKey: DefaultsKey.hasLaunchedBefore) {
             UserDefaults.standard.set(true, forKey: DefaultsKey.hasLaunchedBefore)
             showSettings()

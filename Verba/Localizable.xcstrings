@@ -81,6 +81,26 @@
         }
       }
     },
+    "Input level": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eingangspegel"
+          }
+        }
+      }
+    },
+    "Listening…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Höre zu …"
+          }
+        }
+      }
+    },
     "Minimize": {
       "localizations": {
         "de": {
@@ -97,6 +117,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Modelle"
+          }
+        }
+      }
+    },
+    "Open System Settings": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Systemeinstellungen öffnen"
           }
         }
       }
@@ -121,6 +151,16 @@
         }
       }
     },
+    "Recording failed.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aufnahme fehlgeschlagen."
+          }
+        }
+      }
+    },
     "Redo": {
       "localizations": {
         "de": {
@@ -137,6 +177,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Alles auswählen"
+          }
+        }
+      }
+    },
+    "Settings": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einstellungen"
           }
         }
       }
@@ -167,6 +217,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Verba-Einstellungen"
+          }
+        }
+      }
+    },
+    "Verba needs Accessibility access to insert text.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verba benötigt Zugriff auf die Bedienungshilfen, um Text einzufügen."
+          }
+        }
+      }
+    },
+    "Verba needs access to the microphone.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verba benötigt Zugriff auf das Mikrofon."
           }
         }
       }

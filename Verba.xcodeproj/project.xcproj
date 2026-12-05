@@ -13,6 +13,12 @@
   },
   "packages": [
     {
+      "kind": "remote",
+      "repository": "https://github.com/sindresorhus/KeyboardShortcuts",
+      "version": {
+        "up-to-next-major-version": "1.10.0",
+      },
+    }, {
       "kind": "local",
       "path": "VerbaCore",
     },
@@ -44,6 +50,10 @@
       ],
       "package-product-members": [
         {
+          "package": "KeyboardShortcuts",
+          "product-name": "KeyboardShortcuts",
+          "build-phase": { "build-phase": "frameworks" },
+        }, {
           "package": "VerbaCore",
           "product-name": "VerbaCore",
           "build-phase": { "build-phase": "frameworks" },
