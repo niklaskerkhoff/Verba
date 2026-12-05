@@ -10,6 +10,8 @@ import Foundation
 public final class HistoryStore: @unchecked Sendable {
     public static let audioFileName = "audio.m4a"
     public static let entryFileName = "entry.json"
+    /// Posted (with the store as object) after an entry was saved or deleted.
+    public static let didChangeNotification = Notification.Name("VerbaHistoryDidChange")
 
     public let directory: URL
     private let fileManager = FileManager.default
@@ -34,11 +36,13 @@ public final class HistoryStore: @unchecked Sendable {
     }
 
     public func save(_ entry: HistoryEntry) throws {
-        lock.lock(); defer { lock.unlock() }
-        let folder = entryDirectory(for: entry.id)
-        try fileManager.createDirectory(at: folder, withIntermediateDirectories: true)
-        let data = try Self.encoder.encode(entry)
-        try data.write(to: folder.appending(path: Self.entryFileName), options: .atomic)
+        try lock.withLock {
+            let folder = entryDirectory(for: entry.id)
+            try fileManager.createDirectory(at: folder, withIntermediateDirectories: true)
+            let data = try Self.encoder.encode(entry)
+            try data.write(to: folder.appending(path: Self.entryFileName), options: .atomic)
+        }
+        postChange()
     }
 
     public func entry(id: UUID) -> HistoryEntry? {
@@ -65,11 +69,13 @@ public final class HistoryStore: @unchecked Sendable {
     }
 
     public func delete(id: UUID) throws {
-        lock.lock(); defer { lock.unlock() }
-        let folder = entryDirectory(for: id)
-        if fileManager.fileExists(atPath: folder.path) {
-            try fileManager.removeItem(at: folder)
+        try lock.withLock {
+            let folder = entryDirectory(for: id)
+            if fileManager.fileExists(atPath: folder.path) {
+                try fileManager.removeItem(at: folder)
+            }
         }
+        postChange()
     }
 
     /// Deletes entries (and their audio) older than `retention`.
@@ -78,7 +84,12 @@ public final class HistoryStore: @unchecked Sendable {
     /// are judged by their creation date.
     @discardableResult
     public func purge(olderThan retention: TimeInterval, now: Date = Date()) -> [UUID] {
-        lock.lock(); defer { lock.unlock() }
+        let removed = lock.withLock { removeEntries(olderThan: retention, now: now) }
+        if !removed.isEmpty { postChange() }
+        return removed
+    }
+
+    private func removeEntries(olderThan retention: TimeInterval, now: Date) -> [UUID] {
         let cutoff = now.addingTimeInterval(-retention)
         guard let folders = try? fileManager.contentsOfDirectory(
             at: directory, includingPropertiesForKeys: [.creationDateKey]
@@ -100,6 +111,10 @@ public final class HistoryStore: @unchecked Sendable {
             }
         }
         return removed
+    }
+
+    private func postChange() {
+        NotificationCenter.default.post(name: Self.didChangeNotification, object: self)
     }
 
     static let encoder: JSONEncoder = {
