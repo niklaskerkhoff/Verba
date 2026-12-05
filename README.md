@@ -4,10 +4,10 @@ Verba is a dictation app for macOS 26. Press **Control-Option-Space** anywhere,
 speak, press **Enter** to see the text and **Enter** again to insert it into
 the text field you were typing in. Everything runs on your Mac: speech
 recognition with Whisper or Apple Speech, cleanup with Apple Intelligence or a
-local Qwen3 4B model.
+small local model (Qwen3, Gemma 4, Ministral 3, Llama 3.2).
 
 Verba runs in the background. It has no Dock icon and no menu bar icon. To open
-its settings, launch it again (Spotlight, Finder) or click the gear in the bar.
+its settings, launch it again (Spotlight, Finder) or click the gear below the bar.
 
 ## Using Verba
 
@@ -15,18 +15,21 @@ its settings, launch it again (Spotlight, Finder) or click the gear in the bar.
 |-----|-----------------|-----------------|
 | Enter | Stop, transcribe, clean up | Insert into the text field (or save a note if there is none) |
 | Cmd-Shift-Enter | Save as note | Save as note |
-| Esc | Cancel | Cancel |
+| Esc | Cancel (closes an open model popover first) | Cancel (closes an open model popover first) |
 | Control-Option-Space | Same as Enter | Bring the bar to the front |
 
-- The bar shows a waveform and a live preview while you speak. After Enter the
-  text shimmers while it is being transcribed and cleaned up, then you can edit
-  it.
+- The bar shows a live preview while you speak, the shortcuts (clickable)
+  bottom left and the input level bottom right. After Enter the text shimmers
+  while it is being transcribed and cleaned up, then you can edit it; the
+  Insert button takes the place of the level meter.
+- When you click elsewhere (Verba keeps listening), the bar dims and shrinks
+  a little and says "Click the bar to continue".
 - If no text field was active when you opened the bar, Enter saves a note
   instead. "Insert anyway" (mouse only) pastes regardless.
-- Notes are named `Verba yyyy-MM-dd HH.mm.txt` and go to the Desktop. Debug
-  builds write them to `~/Library/Application Support/Verba-Debug/Notes`.
+- Notes are named `Verba yyyy-MM-dd HH.mm.txt` and go to the Desktop (also
+  in Debug builds; test runs never write there).
 - The two chips below the bar show the transcription and cleanup model; click
-  them to switch or download models.
+  them to switch or download models. The gear next to them opens Settings.
 - Cancelled dictations stay in the history (Settings → History), including the
   audio, until the retention period (default 4 hours) has passed.
 
@@ -34,15 +37,22 @@ its settings, launch it again (Spotlight, Finder) or click the gear in the bar.
 
 | Transcription | Size | Notes |
 |---------------|------|-------|
-| Whisper Large v3 Turbo | 1.6 GB | Recommended. Best accuracy, detects the language |
+| Whisper Large v3 Turbo | 1.6 GB | Recommended. Best accuracy, detects German or English |
 | Whisper Small | 486 MB | Faster, less accurate |
 | Apple Speech | built in | Default without downloads; also drives the live preview |
 
 | Cleanup | Size | Notes |
 |---------|------|-------|
 | Apple Intelligence | built in | Default; needs Apple Intelligence turned on |
-| Qwen3 4B (llama.cpp) | 2.5 GB | Local GGUF model, runs on the GPU |
+| Qwen3 4B | 2.5 GB | Local GGUF model (llama.cpp, GPU) |
+| Gemma 4 E4B | 5.0 GB | Local, thinking off |
+| Gemma 4 E2B | 3.1 GB | Local, thinking off |
+| Ministral 3 8B | 5.2 GB | Local |
+| Ministral 3 3B | 2.1 GB | Local |
+| Llama 3.2 3B | 2.0 GB | Local, from 2024, as a baseline |
 | Off | – | Inserts the transcript as recognized |
+
+Only one local cleanup model is kept in memory at a time.
 
 Nothing is downloaded without a click in Settings → Models or in a chip's
 popover. Cleanup removes filler words, fixes grammar and punctuation and
@@ -75,9 +85,20 @@ Run the `Verba` scheme. The project contains:
 | `VerbaTests/`, `VerbaUITests/` | App unit tests and UI tests |
 | `Scripts/sync_strings.py` | Updates the String Catalog (English, German) after a build |
 
-Debug builds keep all data (models, history, notes) in
-`~/Library/Application Support/Verba-Debug`; release builds use
-`~/Library/Application Support/Verba` and the Desktop.
+Where data goes:
+
+| Build | Models and history | Notes | Logs |
+|-------|--------------------|-------|------|
+| Release | `~/Library/Application Support/Verba` | Desktop | `~/Library/Logs/Verba` |
+| Debug (Xcode) | `~/Library/Application Support/Verba-Debug` | Desktop | `Logs/` in the project |
+| Tests, `-VerbaDataDirectory <dir>` | `TestOutput/` in the project (or `<dir>`) | same | same |
+
+`TestOutput/` and `Logs/` are ignored by git.
+
+`Logs/focus-detection.jsonl` records every text-field detection (app, bundle
+id, Electron/Chromium, Accessibility role/subrole/editable, parents, timings,
+the result, and how the dictation ended), one JSON object per line. Text
+content is never logged.
 
 ## Tests
 
@@ -89,7 +110,20 @@ cd VerbaCore && swift test
 
 Tests that need a model download it once into `~/Library/Caches/Verba-Tests`
 (Whisper tiny, 76 MB, and Qwen3 4B, 2.5 GB). Set `VERBA_LLAMA_MODEL` to a GGUF
-file to use another local model. If the keychain is locked (screen locked)
+file to use another local model. Everything else tests write goes to
+`TestOutput/` in the project.
+
+Model comparisons (opt-in, they take minutes):
+
+```bash
+cd VerbaCore
+VERBA_EVAL_CLEANUP=1 swift test --filter CleanupComparison
+VERBA_EVAL_WHISPER_BASE=~/Library/Application\ Support/Verba-Debug/Models/WhisperKit swift test --filter WhisperRealDictationEval
+```
+
+The cleanup comparison uses every GGUF model in the test cache and the real
+dictations copied to `TestOutput/RealDictations` (history entry folders);
+results go to `TestOutput/Eval/`. If the keychain is locked (screen locked)
 SwiftPM can hang while resolving packages: add `--disable-keychain`.
 
 App tests:
@@ -105,7 +139,7 @@ screen, Accessibility for the test runner and Verba, and UI Automation Mode
 To check the layout without a screen, render the bar and settings to PNG:
 
 ```bash
-TEST_RUNNER_VERBA_RENDER_SNAPSHOTS=/tmp/verba-snapshots xcodebuild -project Verba.xcodeproj -scheme Verba -destination 'platform=macOS' test -only-testing:VerbaTests/BarSnapshotTests
+TEST_RUNNER_VERBA_RENDER_SNAPSHOTS=$PWD/TestOutput/Snapshots xcodebuild -project Verba.xcodeproj -scheme Verba -destination 'platform=macOS' test -only-testing:VerbaTests/BarSnapshotTests
 ```
 
 See [DECISIONS.md](DECISIONS.md) for design decisions and

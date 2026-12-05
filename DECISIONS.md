@@ -144,3 +144,90 @@ Decisions made during the autonomous implementation, with reasons.
 - **No saturation filter or `Glass.tint`** on the bar: filters over glass and
   tinted glass did not render in offscreen snapshots, so they could not be
   checked; plain fills under the glass give the same effect.
+
+## Next round (after using Verba for real, 2026-12-05)
+
+- **One focus design:** "Contrast" (full contrast with focus, dimmed without)
+  plus the shrink from "Fade". The other four designs and the temporary
+  Design menu are gone.
+- **Why the text jumped while the bar shrank:** the shortcut hints and
+  "Click the bar to continue" were two branches of an `if`. During the
+  animated swap SwiftUI keeps the outgoing row while the incoming one fades
+  in, so for 0.2 s the bar was one row taller, the panel grew and the text
+  moved up and back. Now both rows are always laid out in the same slot and
+  only their opacity changes; the shrink stays a `scaleEffect` (a render
+  transform, no layout). `BarLayoutTests` checks that focus never changes
+  the bar's size.
+- **Bottom row:** the shortcuts on the left (now clickable buttons), a
+  spacer, the level meter on the right; in review the Insert button takes the
+  meter's place (the original plan had the split button at the bottom
+  right). The text uses the full width above. The gear moved next to the
+  model chips below the bar.
+- **Storage:** Debug builds write notes to the Desktop (Niklas uses the
+  Xcode build day to day); models and history stay in `Verba-Debug`. Unit
+  tests, UI tests and `-VerbaDataDirectory` runs use a throwaway folder,
+  `TestOutput/` in the project (ignored by git). Test preference domains are
+  removed after each test. The test model cache stays in
+  `~/Library/Caches/Verba-Tests` (gigabytes; a cache, not output).
+- **Focus log instead of an Electron fix:** detection in Electron apps works
+  only sometimes. Before changing anything, every detection is logged to
+  `Logs/focus-detection.jsonl` in the project (Debug; Release:
+  `~/Library/Logs/Verba`): trigger (hotkey, bar shown, click back), app,
+  bundle id, framework (Electron, Chromium, CEF), the `AXFocusedUIElement`
+  error, role, subrole, role description, editable flags, parent roles,
+  `AXManualAccessibility`/`AXEnhancedUserInterface` as read (never set),
+  query time, time since the last query and since the app was activated,
+  and the outcome of the dictation (inserted, saved, cancelled, "Insert
+  anyway"). For Electron/Chromium apps where no text field was found, the
+  same query is repeated after 150, 500 and 1500 ms, for the log only.
+- **Whisper hallucinations:** measured on Niklas' real dictations
+  (`WhisperRealDictationEval`). Recordings with only background noise came
+  back as "Vielen Dank." or "Thank you.", quiet chunks as Japanese or
+  Russian, and a dictation that started with 22 s of silence was detected
+  and transcribed as English. Whisper's `noSpeechProb` is always 0 in
+  WhisperKit's VAD mode, so it cannot be used to drop segments. What works:
+  - `SilenceTrimmer` removes silence before Whisper sees the audio (RMS over
+    20 ms frames, threshold max(0.004, 4 × noise floor), regions need 0.2 s
+    of sound, 0.3 s padding, pauses over 1.5 s shortened to 0.6 s). A
+    recording with less than 0.4 s of sound is returned as empty text
+    without calling Whisper.
+  - The language is detected once, on the speech-only audio, and limited to
+    German or English (else the system language).
+  - A short style prompt in the target language (prompt tokens) keeps
+    capitalization and punctuation on long dictations, which otherwise came
+    out lowercase without punctuation.
+  - If Whisper returns nothing (its compression-ratio fallback rejects
+    repetitive speech), it is asked once more without the thresholds.
+  - `WhisperSegmentFilter` drops segments that are only punctuation, sound
+    descriptions ("*coughs*", "[Musik]") or subtitle credits ("Untertitel im
+    Auftrag des ZDF").
+- **Text fixes for every engine:** spaces before punctuation ("Text .")
+  and characters of non-Latin scripts are removed from the raw transcript
+  and from the cleanup result (`TranscriptNormalizer`). Greek letters stay
+  (μm).
+- **Test preferences:** test `UserDefaults` suites are created with an
+  absolute path (`TestDefaults`), so their plist lands in
+  `TestOutput/Preferences` and not in `~/Library/Preferences` (removing the
+  persistent domain afterwards still left the files behind).
+- **Esc with an open popover:** when the transcription or cleanup popover
+  below the bar is open, Esc closes only the popover; the next Esc cancels
+  the dictation as before. The open popover is tracked in `BarModel`.
+- **Cleanup model comparison:** six local models on 29 texts (18 examples
+  with checks, 11 real dictations), all Q4_K_M on this Mac
+  (`CleanupComparison`, report in `TestOutput/Eval/cleanup-comparison.md`):
+
+  | Model | Load | Median | Checks | Safety net rejected | Words added / removed |
+  |---|---|---|---|---|---|
+  | Qwen3 4B | 1193 ms | 661 ms | 14/18 | 4/29 | 45 / 237 |
+  | Gemma 4 E4B | 2147 ms | 584 ms | 17/18 | 1/29 | 10 / 71 |
+  | Gemma 4 E2B | 1384 ms | 254 ms | 16/18 | 3/29 | 23 / 109 |
+  | Ministral 3 8B | 2190 ms | 1277 ms | 16/18 | 6/29 | 202 / 521 |
+  | Ministral 3 3B | 951 ms | 495 ms | 13/18 | 9/29 | 192 / 593 |
+  | Llama 3.2 3B | 881 ms | 449 ms | 13/18 | 8/29 | 47 / 383 |
+
+  Gemma 4 E4B changes the least and passes the most checks; E2B is twice
+  as fast at slightly lower quality. Qwen3 and Ministral followed the
+  injected instruction in the prompt-injection example ("Banane"), Llama
+  answered questions in the text ("Paris"), Ministral rephrases and adds
+  Markdown. Recommendation: Gemma 4 E4B as the local default, E2B when speed
+  matters. The default is not changed yet; Niklas decides after trying them.

@@ -12,7 +12,8 @@ that a restarted session can continue where the previous one stopped.
 | M4 cleanup | `m4-cleanup` | done |
 | M5 model selection | `m5-model-selection` | done |
 | M6 settings window and history | `m6-settings-history` | done |
-| M7 bar polish after first test (feedback 2026-12-05) | `m7-bar-polish` | done, design choice open |
+| M7 bar polish after first test (feedback 2026-12-05) | `m7-bar-polish` | done |
+| M8 next round: design, layout, storage, focus log, Whisper fixes, cleanup models | `m8-next-round` | done, waiting for Niklas' test |
 
 ## M0 project base
 
@@ -140,18 +141,50 @@ that a restarted session can continue where the previous one stopped.
   cannot draw `Glass.tint`, so the backdrop and tint are plain fills under the
   glass.
 
+## M8 next round (after real use, 2026-12-05)
+
+- Design: "Contrast" + shrink without focus; the other designs and the
+  Design menu are removed (`BarFocusAppearance`). The shrink no longer moves
+  the text: the hint row swaps by opacity in a fixed slot, the shrink is a
+  pure `scaleEffect`. `BarLayoutTests` guards this.
+- Layout: text on top at full width; bottom row with clickable shortcuts
+  (Finish, Save as Note, Cancel) on the left and the level meter on the
+  right (Insert button in review); gear next to the model chips.
+- Storage: Debug notes go to the Desktop; tests and UI tests write only to
+  `TestOutput/` (ignored by git), launch argument `-VerbaDataDirectory`.
+  Test preference domains are removed after the tests; stale
+  `verba-history-tests-*.plist` / `verba-snapshots.plist` moved to the Trash.
+- Focus log: `Logs/focus-detection.jsonl` (see README and DECISIONS). No
+  change to the detection itself yet.
+- Whisper: silence removed before transcription (empty text for silent
+  recordings), one language detection on the speech only (German or English),
+  a style prompt for punctuation, a retry when Whisper returns nothing, and
+  sound descriptions and subtitle credits dropped. Checked on the real
+  dictations in `TestOutput/Eval/whisper-real-dictations.md`: the "Vielen
+  Dank" / Japanese / Russian outputs are gone, the long dictation is German
+  with punctuation.
+- Spaces before punctuation and foreign-script characters are removed from
+  transcripts and cleanup results.
+- Cleanup models: Gemma 4 E4B/E2B, Ministral 3 8B/3B and Llama 3.2 3B added
+  next to Qwen3 4B. Gemma 4 needs its own prompt format (not one of
+  llama.cpp's built-in templates); thinking stays off. Only one local model
+  is kept in memory. Comparison: Gemma 4 E4B best (17/18 checks, 1 of 29
+  rejected), E2B fastest (254 ms median); details in DECISIONS.
+- Esc closes an open model popover first, the next Esc cancels.
+- Test preferences live in `TestOutput/Preferences` (absolute-path suites).
+
 ## Test results (final run, 2026-12-05)
 
 | Suite | Command | Result |
 |-------|---------|--------|
-| VerbaCore package (`VerbaCoreTests`, `VerbaEnginesTests`) | `swift test --disable-keychain` | 89 tests passed (74 + 15) |
-| App unit tests (`VerbaTests`) | `xcodebuild … test -only-testing:VerbaTests` | 11 passed (snapshot suite only with `VERBA_RENDER_SNAPSHOTS`) |
+| VerbaCore package (`VerbaCoreTests`, `VerbaEnginesTests`) | `swift test --disable-keychain` | 107 tests passed (90 + 17) |
+| App unit tests (`VerbaTests`) | `xcodebuild … test -only-testing:VerbaTests` | 16 passed (snapshot suite only with `VERBA_RENDER_SNAPSHOTS`) |
 | Snapshot rendering (`BarSnapshotTests`) | see README | passed, PNGs inspected |
 | UI tests (`VerbaUITests`, 4 tests) | – | **not run**: screen locked, UI Automation Mode needs authentication. They build (`build-for-testing`). |
 
 Engine tests ran with Whisper tiny, Apple Speech, Apple Intelligence and
-Qwen3 4B from `~/Library/Caches/Verba-Tests` (about 2.6 GB; delete the folder
-to reclaim the space).
+the six cleanup models from `~/Library/Caches/Verba-Tests` (about 19 GB;
+delete the folder to reclaim the space).
 
 ## Known issues and limits
 
@@ -175,7 +208,7 @@ to reclaim the space).
 
 ## First steps for Niklas
 
-1. `git checkout m6-settings-history` (contains all milestones; nothing is
+1. `git checkout m8-next-round` (contains all milestones; nothing is
    merged into `main`).
 2. Open `Verba.xcodeproj`, select your team for signing if Xcode asks, run the
    `Verba` scheme. The Settings window opens on first launch.
