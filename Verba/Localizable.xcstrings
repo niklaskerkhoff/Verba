@@ -11,12 +11,32 @@
         }
       }
     },
+    "%@ · Download to use": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · Zum Verwenden laden"
+          }
+        }
+      }
+    },
     "About Verba": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Über Verba"
+          }
+        }
+      }
+    },
+    "Built in · live preview engine": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Integriert · Engine der Live-Vorschau"
           }
         }
       }
@@ -47,6 +67,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Download abbrechen"
+          }
+        }
+      }
+    },
+    "Cleanup": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bereinigung"
+          }
+        }
+      }
+    },
+    "Cleanup off": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bereinigung aus"
           }
         }
       }
@@ -231,6 +271,16 @@
         }
       }
     },
+    "Insert the transcript as recognized": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Transkript wie erkannt einfügen"
+          }
+        }
+      }
+    },
     "Listening…": {
       "localizations": {
         "de": {
@@ -267,6 +317,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kein Textfeld aktiv. Drücke Enter, um eine Notiz zu speichern."
+          }
+        }
+      }
+    },
+    "Off": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aus"
+          }
+        }
+      }
+    },
+    "Only downloaded models can be selected. Models are stored on this Mac and never leave it.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nur geladene Modelle können ausgewählt werden. Modelle werden auf diesem Mac gespeichert und verlassen ihn nie."
           }
         }
       }
