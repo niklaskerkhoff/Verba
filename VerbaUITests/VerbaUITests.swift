@@ -25,6 +25,16 @@ final class VerbaUITests: XCTestCase {
             .path
     }
 
+    /// History and notes of the app under test go to the project's
+    /// throwaway folder, never to the Desktop.
+    static var dataDirectory: String {
+        URL(filePath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .appending(path: "TestOutput/UITests")
+            .path
+    }
+
     static var testHostURL: URL {
         // .../Debug/VerbaUITests-Runner.app/Contents/PlugIns/VerbaUITests.xctest
         Bundle(for: VerbaUITests.self).bundleURL
@@ -53,6 +63,7 @@ final class VerbaUITests: XCTestCase {
 
         verba = XCUIApplication()
         verba.launchArguments = [
+            "-VerbaDataDirectory", Self.dataDirectory,
             "-VerbaUITestTranscript", Self.transcript,
             "-VerbaUITestAudio", Self.fixtureAudio,
         ]
@@ -102,7 +113,7 @@ final class VerbaUITests: XCTestCase {
         XCTAssertTrue(hint.waitForExistence(timeout: 10), "expected the no-text-field hint")
         XCTAssertTrue(verba.buttons["InsertAnyway"].exists || !isAccessibilityTrusted)
 
-        // Second Enter saves a note (Debug builds write to Verba-Debug/Notes) and closes the bar.
+        // Second Enter saves a note (into TestOutput/UITests/Notes) and closes the bar.
         verba.typeKey(.return, modifierFlags: [])
         XCTAssertTrue(hint.waitForNonExistence(timeout: 5))
     }

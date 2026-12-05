@@ -13,12 +13,23 @@ enum Fixtures {
     }
 }
 
+/// Throwaway folder for test output inside the project (`TestOutput/`,
+/// ignored by git), so tests never write to the Desktop or the app's data.
+enum TestOutput {
+    static let directory = URL(filePath: #filePath)
+        .deletingLastPathComponent() // VerbaCoreTests
+        .deletingLastPathComponent() // Tests
+        .deletingLastPathComponent() // VerbaCore
+        .deletingLastPathComponent() // project root
+        .appending(path: "TestOutput", directoryHint: .isDirectory)
+}
+
 /// A temporary directory that is removed when the value is deinitialised.
 final class TemporaryDirectory {
     let url: URL
 
     init() {
-        url = FileManager.default.temporaryDirectory
+        url = TestOutput.directory
             .appending(path: "VerbaTests-\(UUID().uuidString)", directoryHint: .isDirectory)
         try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
     }

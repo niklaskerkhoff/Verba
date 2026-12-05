@@ -40,7 +40,7 @@ struct WhisperTranscriberTests {
     }
 
     @Test func missingModelThrows() async {
-        let store = WhisperModelStore(baseDirectory: FileManager.default.temporaryDirectory.appending(path: "verba-missing-\(UUID())"))
+        let store = WhisperModelStore(baseDirectory: EngineFixtures.outputDirectory.appending(path: "verba-missing-\(UUID())"))
         let transcriber = WhisperTranscriber(variant: "tiny", store: store)
         await #expect(throws: WhisperTranscriberError.self) {
             _ = try await transcriber.transcribe(audioURL: EngineFixtures.url("de_short"), language: .german)

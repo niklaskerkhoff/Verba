@@ -12,6 +12,19 @@ enum EngineFixtures {
         directory.appending(path: "\(name).m4a")
     }
 
+    /// Throwaway folder for test output inside the project (`TestOutput/`,
+    /// ignored by git).
+    static let outputDirectory: URL = {
+        let url = URL(filePath: #filePath)
+            .deletingLastPathComponent() // VerbaEnginesTests
+            .deletingLastPathComponent() // Tests
+            .deletingLastPathComponent() // VerbaCore
+            .deletingLastPathComponent() // project root
+            .appending(path: "TestOutput", directoryHint: .isDirectory)
+        try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        return url
+    }()
+
     /// Models for tests are cached outside the app's data: ~/Library/Caches/Verba-Tests.
     static let cacheDirectory = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
         .appending(path: "Verba-Tests", directoryHint: .isDirectory)

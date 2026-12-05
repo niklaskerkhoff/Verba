@@ -25,7 +25,7 @@ struct AppleSpeechTests {
         let updates = UpdateCollector()
         preview.start { updates.add($0) }
 
-        let temp = FileManager.default.temporaryDirectory.appending(path: "verba-live-\(UUID()).m4a")
+        let temp = EngineFixtures.outputDirectory.appending(path: "verba-live-\(UUID()).m4a")
         defer { try? FileManager.default.removeItem(at: temp) }
         let sink = try AudioCaptureSink(outputURL: temp, onBuffer: { preview.append($0) })
         try FileAudioSource(url: EngineFixtures.url("de_meeting")).start(into: sink)

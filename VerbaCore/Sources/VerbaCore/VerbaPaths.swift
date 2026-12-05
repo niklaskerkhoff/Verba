@@ -22,22 +22,31 @@ public struct VerbaPaths: Sendable, Equatable {
         FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
     }
 
+    private static var desktop: URL {
+        FileManager.default.urls(for: .desktopDirectory, in: .userDomainMask)[0]
+    }
+
     /// Production layout: data in `~/Library/Application Support/Verba`, notes on the Desktop.
     public static var production: VerbaPaths {
-        let desktop = FileManager.default.urls(for: .desktopDirectory, in: .userDomainMask)[0]
-        return VerbaPaths(
+        VerbaPaths(
             root: applicationSupport.appending(path: "Verba", directoryHint: .isDirectory),
             notesDirectory: desktop
         )
     }
 
-    /// Debug layout: everything in `~/Library/Application Support/Verba-Debug`, notes included.
+    /// Debug layout (builds run from Xcode): models and history in
+    /// `~/Library/Application Support/Verba-Debug`, notes on the Desktop like
+    /// in production, since debug builds are used for real dictation too.
+    /// Automated tests never use this layout (see `temporary(in:)`).
     public static var debug: VerbaPaths {
-        let root = applicationSupport.appending(path: "Verba-Debug", directoryHint: .isDirectory)
-        return VerbaPaths(root: root, notesDirectory: root.appending(path: "Notes", directoryHint: .isDirectory))
+        VerbaPaths(
+            root: applicationSupport.appending(path: "Verba-Debug", directoryHint: .isDirectory),
+            notesDirectory: desktop
+        )
     }
 
-    /// A self-contained layout below `directory`, used by tests.
+    /// A self-contained layout below `directory`, used by tests and test runs
+    /// of the app (a throwaway folder in the project, see `TestOutput`).
     public static func temporary(in directory: URL) -> VerbaPaths {
         VerbaPaths(root: directory, notesDirectory: directory.appending(path: "Notes", directoryHint: .isDirectory))
     }

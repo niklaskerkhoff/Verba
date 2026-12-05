@@ -3,7 +3,7 @@ import Testing
 @testable import VerbaEngines
 
 struct GGUFModelStoreTests {
-    let directory = FileManager.default.temporaryDirectory.appending(path: "verba-gguf-\(UUID().uuidString)")
+    let directory = EngineFixtures.outputDirectory.appending(path: "verba-gguf-\(UUID().uuidString)")
 
     @Test func downloadURL() {
         #expect(GGUFModelStore.downloadURL(repository: "unsloth/Qwen3-4B-Instruct-2507-GGUF", fileName: "a.gguf").absoluteString

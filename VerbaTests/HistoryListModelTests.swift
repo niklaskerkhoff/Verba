@@ -5,13 +5,11 @@ import VerbaCore
 
 @MainActor
 struct HistoryListModelTests {
-    let temp = FileManager.default.temporaryDirectory.appending(path: "verba-history-\(UUID())")
-
+    let temp = AppEnvironment.testOutputDirectory.appending(path: "verba-history-\(UUID())")
     func makeServices() -> AppServices {
-        let suite = "verba-history-tests-\(UUID())"
-        return AppServices(
+        AppServices(
             paths: VerbaPaths.temporary(in: temp),
-            preferences: Preferences(defaults: UserDefaults(suiteName: suite)!)
+            preferences: Preferences(defaults: TestDefaults.make())
         )
     }
 
