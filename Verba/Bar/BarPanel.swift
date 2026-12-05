@@ -12,6 +12,8 @@ final class BarPanel: NSPanel {
     }
 
     var onCommand: ((Command) -> Void)?
+    /// Called when the panel gains (`true`) or loses (`false`) keyboard focus.
+    var onKeyChange: ((Bool) -> Void)?
 
     init() {
         super.init(
@@ -36,6 +38,16 @@ final class BarPanel: NSPanel {
 
     override var canBecomeKey: Bool { true }
     override var canBecomeMain: Bool { false }
+
+    override func becomeKey() {
+        super.becomeKey()
+        onKeyChange?(true)
+    }
+
+    override func resignKey() {
+        super.resignKey()
+        onKeyChange?(false)
+    }
 
     override func sendEvent(_ event: NSEvent) {
         if event.type == .keyDown, let command = Self.command(for: event) {

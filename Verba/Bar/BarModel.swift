@@ -14,6 +14,8 @@ final class BarModel {
     let session: DictationSession
     let services: AppServices
     var notice: BarNotice?
+    /// Whether the bar has keyboard focus.
+    var isKey = false
     var openSettings: () -> Void = {}
 
     init(session: DictationSession, services: AppServices) {

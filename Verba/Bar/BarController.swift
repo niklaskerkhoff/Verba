@@ -17,6 +17,21 @@ final class BarController {
     init(services: AppServices) {
         self.services = services
         panel.onCommand = { [weak self] command in self?.handle(command) }
+        panel.onKeyChange = { [weak self] isKey in self?.keyChanged(isKey) }
+    }
+
+    /// The bar shows whether it has keyboard focus (Esc and Enter only reach
+    /// it then). Coming back to the bar re-reads the focused text field: the
+    /// panel never activates Verba, so the frontmost app is still the one the
+    /// user clicked last, and that field is where the text should go.
+    private func keyChanged(_ isKey: Bool) {
+        guard let model else { return }
+        model.isKey = isKey
+        guard isKey else { return }
+        let target = FocusReader.captureTarget()
+        if target.app != nil {
+            model.session.updateTarget(target)
+        }
     }
 
     var isOpen: Bool { model != nil }
@@ -107,6 +122,7 @@ final class BarController {
         layoutPanel(screen: Self.screenWithMouse())
         panel.alphaValue = 0
         panel.makeKeyAndOrderFront(nil)
+        model.isKey = panel.isKeyWindow
         NSAnimationContext.runAnimationGroup { context in
             context.duration = 0.15
             panel.animator().alphaValue = 1
