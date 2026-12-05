@@ -65,6 +65,12 @@ final class LlamaModel: @unchecked Sendable {
     /// Formats a system + user message with the model's chat template.
     func chatPrompt(system: String, user: String, assistantPrefix: String = "") -> String {
         let template = llama_model_chat_template(model, nil)
+        // Gemma 4's template is not among llama.cpp's built-in formats. It
+        // thinks only when the system turn starts with <|think|>, which is
+        // left out here.
+        if let template, String(cString: template).contains("<|turn>") {
+            return "<|turn>system\n\(system)<turn|>\n<|turn>user\n\(user)<turn|>\n<|turn>model\n" + assistantPrefix
+        }
         let roles = [strdup("system"), strdup("user")]
         let contents = [strdup(system), strdup(user)]
         defer {
@@ -188,10 +194,15 @@ public actor LlamaCleaner: Cleaner {
         return Self.stripThinking(output)
     }
 
-    /// Removes a `<think>…</think>` block in case a reasoning model emits one.
+    /// Removes a thinking block in case a model emits one anyway
+    /// (`<think>…</think>`, Gemma 4: `<|channel>thought…<channel|>`).
     static func stripThinking(_ text: String) -> String {
-        guard let end = text.range(of: "</think>") else { return text }
-        return String(text[end.upperBound...])
+        for marker in ["</think>", "<channel|>"] {
+            if let end = text.range(of: marker) {
+                return String(text[end.upperBound...])
+            }
+        }
+        return text
     }
 
     private func loadedModel() throws -> LlamaModel {

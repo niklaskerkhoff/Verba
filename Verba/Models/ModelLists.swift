@@ -151,7 +151,7 @@ struct CleanupModelList: View {
             return String(localized: "Built in, no download")
         case .off:
             return String(localized: "Insert the transcript as recognized")
-        case .qwen3_4B:
+        case .qwen3_4B, .gemma4_E4B, .gemma4_E2B, .ministral3_8B, .ministral3_3B, .llama3_2_3B:
             return ModelText.subtitle(size: model.downloadSize, state: state, builtIn: "")
         }
     }

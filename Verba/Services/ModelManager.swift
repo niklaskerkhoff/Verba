@@ -116,6 +116,12 @@ final class ModelManager {
     func llamaCleaner(for model: CleanupModelID) -> LlamaCleaner? {
         guard let source = model.ggufSource, isInstalled(model) else { return nil }
         if let existing = llamaCleaners[model] { return existing }
+        // Only one local model stays in memory: switching models (e.g. to
+        // compare them) would otherwise keep several gigabytes loaded.
+        for (other, cleaner) in llamaCleaners where other != model {
+            llamaCleaners[other] = nil
+            Task { await cleaner.unload() }
+        }
         let cleaner = LlamaCleaner(modelURL: ggufStore.fileURL(fileName: source.file))
         llamaCleaners[model] = cleaner
         return cleaner

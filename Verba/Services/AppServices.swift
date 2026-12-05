@@ -85,7 +85,7 @@ final class AppServices {
             return nil
         case .appleIntelligence:
             return FoundationModelsCleaner.availability.isAvailable ? FoundationModelsCleaner() : nil
-        case .qwen3_4B:
+        case .qwen3_4B, .gemma4_E4B, .gemma4_E2B, .ministral3_8B, .ministral3_3B, .llama3_2_3B:
             return models.llamaCleaner(for: model)
         }
     }
