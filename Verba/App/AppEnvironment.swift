@@ -18,4 +18,16 @@ nonisolated enum AppEnvironment {
     static var isRunningUnitTests: Bool {
         ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
     }
+
+    /// UI tests: play this audio file instead of recording from the microphone.
+    static var uiTestAudioURL: URL? {
+        UserDefaults.standard.string(forKey: "VerbaUITestAudio").map { URL(filePath: $0) }
+    }
+
+    /// UI tests: skip transcription and return this text.
+    static var uiTestTranscript: String? {
+        UserDefaults.standard.string(forKey: "VerbaUITestTranscript")
+    }
+
+    static var isUITesting: Bool { uiTestTranscript != nil }
 }

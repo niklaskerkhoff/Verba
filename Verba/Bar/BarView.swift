@@ -4,36 +4,53 @@ import VerbaCore
 /// The dictation bar: level meter, transcript and controls on Liquid Glass.
 struct BarView: View {
     @Bindable var model: BarModel
+    @FocusState private var editorFocused: Bool
 
-    static let width: CGFloat = 640
+    static let width: CGFloat = 660
+
+    private var session: DictationSession { model.session }
 
     var body: some View {
-        GlassEffectContainer(spacing: 8) {
-            VStack(spacing: 8) {
+        GlassEffectContainer(spacing: 10) {
+            VStack(spacing: 10) {
                 bar
             }
-            .padding(12)
+            .padding(14)
+        }
+        .animation(.easeInOut(duration: 0.3), value: session.phase)
+        .onChange(of: session.phase) { _, phase in
+            if phase == .review { editorFocused = true }
         }
     }
 
     private var bar: some View {
-        HStack(alignment: .center, spacing: 14) {
-            LevelMeterView(levels: model.session.levelHistory, isActive: model.session.isRecording)
-                .frame(width: 104)
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .center, spacing: 14) {
+                indicator
+                    .frame(width: 92, height: 30)
 
-            content
-                .frame(maxWidth: .infinity, alignment: .leading)
+                mainText
+                    .frame(maxWidth: .infinity, alignment: .leading)
 
-            Button {
-                model.openSettings()
-            } label: {
-                Image(systemName: "gearshape")
-                    .font(.system(size: 15, weight: .medium))
-                    .frame(width: 28, height: 28)
+                Button {
+                    model.openSettings()
+                } label: {
+                    Image(systemName: "gearshape")
+                        .font(.system(size: 15, weight: .medium))
+                        .frame(width: 28, height: 28)
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(.secondary)
+                .help(Text("Settings"))
+                .accessibilityIdentifier("SettingsButton")
+
+                if showsActions {
+                    actionButton
+                        .transition(.opacity)
+                }
             }
-            .buttonStyle(.plain)
-            .help(Text("Settings"))
-            .accessibilityIdentifier("SettingsButton")
+            footer
         }
         .padding(.horizontal, 18)
         .padding(.vertical, 14)
@@ -41,27 +58,149 @@ struct BarView: View {
         .glassEffect(.regular, in: .rect(cornerRadius: 24))
     }
 
+    // MARK: - Indicator
+
     @ViewBuilder
-    private var content: some View {
-        if let notice = model.notice {
-            NoticeView(notice: notice)
-        } else if model.session.text.isEmpty {
-            Text(placeholder)
-                .font(.system(size: 15))
+    private var indicator: some View {
+        switch session.phase {
+        case .idle, .recording:
+            LevelMeterView(levels: session.levelHistory, isActive: session.isRecording)
+        case .processing:
+            Image(systemName: "waveform")
+                .font(.system(size: 20, weight: .medium))
+                .foregroundStyle(.tint)
+                .symbolEffect(.variableColor.iterative, options: .repeating)
+        case .review, .inserting, .finished:
+            Image(systemName: "text.cursor")
+                .font(.system(size: 18, weight: .medium))
                 .foregroundStyle(.secondary)
-                .accessibilityIdentifier("BarPlaceholder")
-        } else {
-            Text(model.session.text)
-                .font(.system(size: 15))
-                .lineLimit(1...6)
-                .accessibilityIdentifier("BarText")
+        case .failed:
+            Image(systemName: "exclamationmark.triangle.fill")
+                .font(.system(size: 18))
+                .foregroundStyle(.yellow)
         }
     }
 
-    private var placeholder: LocalizedStringKey {
-        switch model.session.phase {
-        case .failed: "Recording failed."
-        default: "Listening…"
+    // MARK: - Text
+
+    @ViewBuilder
+    private var mainText: some View {
+        if let notice = model.notice {
+            NoticeView(notice: notice)
+        } else {
+            switch session.phase {
+            case .idle, .recording:
+                if session.text.isEmpty {
+                    Text("Listening…")
+                        .font(.system(size: 15))
+                        .foregroundStyle(.secondary)
+                        .accessibilityIdentifier("BarPlaceholder")
+                } else {
+                    Text(session.text)
+                        .font(.system(size: 15))
+                        .lineLimit(4)
+                        .truncationMode(.head)
+                        .accessibilityIdentifier("BarPreview")
+                }
+            case .processing:
+                Text(session.text.isEmpty ? String(localized: "Transcribing…") : session.text)
+                    .font(.system(size: 15))
+                    .lineLimit(1...8)
+                    .shimmer()
+                    .transition(.opacity)
+                    .accessibilityIdentifier("BarProcessing")
+            case .review, .inserting, .finished:
+                TextField("", text: Bindable(session).text, axis: .vertical)
+                    .textFieldStyle(.plain)
+                    .font(.system(size: 15))
+                    .lineLimit(1...10)
+                    .focused($editorFocused)
+                    .disabled(session.phase != .review)
+                    .transition(.opacity)
+                    .accessibilityIdentifier("BarResult")
+            case .failed:
+                Text("Recording failed.")
+                    .font(.system(size: 15))
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    // MARK: - Actions
+
+    private var showsActions: Bool {
+        model.notice == nil && (session.phase == .review || session.phase == .inserting)
+    }
+
+    private var actionButton: some View {
+        Menu {
+            Button("Insert") { session.insertAnyway() }
+                .keyboardShortcut(session.insertsOnEnter ? KeyboardShortcut(.return, modifiers: []) : nil)
+            Button("Save as Note") { session.handleSaveNote() }
+                .keyboardShortcut(.return, modifiers: [.command, .shift])
+        } label: {
+            Text(session.insertsOnEnter ? "Insert" : "Save")
+        } primaryAction: {
+            session.handleEnter()
+        }
+        .menuStyle(.button)
+        .buttonStyle(.glassProminent)
+        .fixedSize()
+        .disabled(session.phase != .review)
+        .accessibilityIdentifier("PrimaryAction")
+    }
+
+    // MARK: - Footer
+
+    @ViewBuilder
+    private var footer: some View {
+        if let issue = session.issue {
+            IssueView(issue: issue)
+        } else if session.phase == .review, !session.insertsOnEnter {
+            HStack(spacing: 12) {
+                Image(systemName: "info.circle")
+                    .foregroundStyle(.secondary)
+                if session.target.accessibilityTrusted {
+                    Text("No text field active. Press Enter to save as note.")
+                        .accessibilityIdentifier("NoTextFieldHint")
+                } else {
+                    Text("Verba needs Accessibility access to insert text. Press Enter to save as note.")
+                        .accessibilityIdentifier("NoTextFieldHint")
+                }
+                Spacer(minLength: 0)
+                if session.target.accessibilityTrusted {
+                    Button("Insert anyway") { session.insertAnyway() }
+                        .buttonStyle(.glass)
+                        .controlSize(.small)
+                        .accessibilityIdentifier("InsertAnyway")
+                } else {
+                    OpenAccessibilitySettingsButton()
+                }
+            }
+            .font(.system(size: 12))
+            .foregroundStyle(.secondary)
+        } else if session.phase == .recording {
+            ShortcutHints()
+        }
+    }
+}
+
+private struct ShortcutHints: View {
+    var body: some View {
+        HStack(spacing: 16) {
+            hint("⏎", "Finish")
+            hint("⇧⌘⏎", "Save as Note")
+            hint("esc", "Cancel")
+        }
+        .font(.system(size: 11))
+        .foregroundStyle(.tertiary)
+        .padding(.leading, 106)
+    }
+
+    private func hint(_ key: String, _ label: LocalizedStringKey) -> some View {
+        HStack(spacing: 4) {
+            Text(verbatim: key).fontWeight(.semibold)
+            Text(label)
         }
     }
 }
@@ -71,26 +210,60 @@ private struct NoticeView: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            Image(systemName: "exclamationmark.triangle.fill")
-                .foregroundStyle(.yellow)
             switch notice {
             case .microphoneDenied:
                 Text("Verba needs access to the microphone.")
                 Button("Open System Settings") { Permissions.openMicrophoneSettings() }
                     .buttonStyle(.link)
-            case .accessibilityMissing:
-                Text("Verba needs Accessibility access to insert text.")
-                Button("Open System Settings") {
-                    Permissions.requestAccessibility()
-                    Permissions.openAccessibilitySettings()
-                }
-                .buttonStyle(.link)
-            case .error(let message):
-                Text(message)
-                    .lineLimit(2)
             }
         }
         .font(.system(size: 13))
         .accessibilityIdentifier("BarNotice")
+    }
+}
+
+private struct IssueView: View {
+    let issue: DictationIssue
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "exclamationmark.triangle.fill")
+                .foregroundStyle(.yellow)
+            Text(message)
+                .lineLimit(2)
+            Spacer(minLength: 0)
+            if issue == .accessibilityRequired {
+                OpenAccessibilitySettingsButton()
+            }
+        }
+        .font(.system(size: 12))
+        .foregroundStyle(.secondary)
+        .accessibilityIdentifier("BarIssue")
+    }
+
+    private var message: String {
+        switch issue {
+        case .accessibilityRequired:
+            String(localized: "Verba needs Accessibility access to insert text. Press Enter to save as note.")
+        case .recordingFailed(let detail):
+            String(localized: "Recording failed: \(detail)")
+        case .processingFailed(let detail):
+            String(localized: "Transcription failed: \(detail)")
+        case .insertFailed(let detail):
+            String(localized: "Could not insert the text: \(detail)")
+        case .saveFailed(let detail):
+            String(localized: "Could not save the note: \(detail)")
+        }
+    }
+}
+
+struct OpenAccessibilitySettingsButton: View {
+    var body: some View {
+        Button("Open System Settings") {
+            Permissions.requestAccessibility()
+            Permissions.openAccessibilitySettings()
+        }
+        .buttonStyle(.glass)
+        .controlSize(.small)
     }
 }

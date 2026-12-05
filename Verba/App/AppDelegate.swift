@@ -4,8 +4,8 @@ import VerbaCore
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private var settingsWindowController: SettingsWindowController?
-    private let history = HistoryStore(directory: AppEnvironment.paths.historyDirectory)
-    private lazy var barController = BarController(history: history, makeAudioSource: { MicrophoneSource() })
+    private lazy var services = AppServices()
+    private lazy var barController = BarController(services: services)
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.mainMenu = MainMenu.make()
@@ -15,7 +15,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         KeyboardShortcuts.onKeyDown(for: .toggleDictation) { [weak self] in
             self?.barController.hotkeyPressed()
         }
-        if !UserDefaults.standard.bool(forKey: DefaultsKey.hasLaunchedBefore) {
+        if !AppEnvironment.isUITesting, !UserDefaults.standard.bool(forKey: DefaultsKey.hasLaunchedBefore) {
             UserDefaults.standard.set(true, forKey: DefaultsKey.hasLaunchedBefore)
             showSettings()
         }
@@ -34,7 +34,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     @objc func showSettings() {
-        let controller = settingsWindowController ?? SettingsWindowController()
+        let controller = settingsWindowController ?? SettingsWindowController(services: services)
         settingsWindowController = controller
         controller.show()
     }

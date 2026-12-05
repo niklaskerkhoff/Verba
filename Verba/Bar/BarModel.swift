@@ -2,11 +2,9 @@ import Foundation
 import Observation
 import VerbaCore
 
-/// A problem shown in the bar instead of the transcript.
+/// A problem detected by the bar itself (outside the session).
 enum BarNotice: Equatable {
     case microphoneDenied
-    case accessibilityMissing
-    case error(String)
 }
 
 /// View state of the bar around the current session.
@@ -14,10 +12,12 @@ enum BarNotice: Equatable {
 @Observable
 final class BarModel {
     let session: DictationSession
+    let services: AppServices
     var notice: BarNotice?
     var openSettings: () -> Void = {}
 
-    init(session: DictationSession) {
+    init(session: DictationSession, services: AppServices) {
         self.session = session
+        self.services = services
     }
 }

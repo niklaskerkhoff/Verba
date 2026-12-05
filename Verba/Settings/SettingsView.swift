@@ -1,14 +1,15 @@
 import SwiftUI
 
 struct SettingsView: View {
+    let services: AppServices
+
     var body: some View {
         TabView {
             Tab("General", systemImage: "gearshape") {
                 GeneralSettingsView()
             }
             Tab("Models", systemImage: "cpu") {
-                Text("Models")
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                ModelsSettingsView(services: services)
             }
             Tab("History", systemImage: "clock.arrow.circlepath") {
                 Text("History")
@@ -32,6 +33,3 @@ struct GeneralSettingsView: View {
     }
 }
 
-#Preview {
-    SettingsView()
-}
